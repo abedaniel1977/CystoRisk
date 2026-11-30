@@ -26,7 +26,7 @@ h2{font-size:1.1rem;margin:0;font-weight:600}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .tile .k{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .tile .v{font-family:var(--mono);font-size:1.25rem;font-variant-numeric:tabular-nums}
-.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:99px;width:fit-content}
+.pill{display:inline-block;font-size:.78rem;font-weight:600;line-height:1.35;padding:3px 8px;border-radius:5px;width:fit-content;max-width:100%;overflow-wrap:break-word;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.bad{background:var(--bad-soft);color:var(--bad)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.na{background:var(--line);color:var(--muted)}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}

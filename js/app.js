@@ -251,7 +251,7 @@ function update() {
   $("cbTot").textContent = cb.complete ? cb.score + " / 6" : `${cb.min}–${cb.max} / 6`; $("cbRec").textContent = bandTxt;
   setPill($("cbPill"), cb.band ? bandCls[cb.band] : "na", cb.band ? bandRange[cb.band] : t("incomplete"));
   $("sumCB").textContent = cb.complete ? cb.score : `${cb.min}–${cb.max}`;
-  setPill($("sumCBp"), cb.band ? bandCls[cb.band] : "na", cb.band ? bandRange[cb.band] : t("incomplete"));
+  setPill($("sumCBp"), cb.band ? bandCls[cb.band] : "na", cb.band ? t("qcb_" + cb.band) : t("incomplete"));
   if (!cci.complete && !(cb.criteria.aaCci != null)) missing.push(t("cciMissing", { n: cci.missing.filter((k) => k !== "age").length }));
 
   // Derivação: contraindicações e requisitos (três estados)
