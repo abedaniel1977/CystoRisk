@@ -156,6 +156,7 @@ export const STRINGS = {
     incompleteHead: "AVALIAÇÃO INCOMPLETA", urethraShort: "uretra/colo:", sumContext: "CONTEXTO",
     sumNeo: "TRATAMENTO PRÉ-OPERATÓRIO", sumConclusion: "CONCLUSÃO PRÉ-OPERATÓRIA", sumPlan: "PLANO DE OTIMIZAÇÃO",
     planNone: "Nenhuma intervenção sugerida pelos dados informados", planNote: "A pré-habilitação deve ser individualizada e não provocar atraso oncológico injustificado.",
+    headM: "Paciente masculino, {a} anos — {s}", headF: "Paciente feminina, {a} anos — {s}", headX: "Paciente, {a} anos — {s}", cardG8Bad: "Vulnerabilidade", cardPmiLow: "Baixa massa muscular", cardPmiOk: "Massa muscular adequada", cardCb_intestinal: "Derivação intestinal", cardCb_overlapLow: "Individualizar derivação", cardCb_ureterostomy: "Individualizar derivação", cardCb_overlapHigh: "Discussão multidisciplinar", cardCb_highRisk: "Considerar alternativas", sumDetails: "DADOS DA AVALIAÇÃO", reportFoot: "Instrumento de apoio à decisão clínica. A decisão final é individualizada pela equipe assistencial.",
     sources: "Fontes", references: "Referências",
   },
 
@@ -304,6 +305,7 @@ export const STRINGS = {
     incompleteHead: "INCOMPLETE ASSESSMENT", urethraShort: "urethra/neck:", sumContext: "CONTEXT",
     sumNeo: "PREOPERATIVE TREATMENT", sumConclusion: "PREOPERATIVE CONCLUSION", sumPlan: "OPTIMISATION PLAN",
     planNone: "No intervention suggested by the data entered", planNote: "Prehabilitation should be individualised and must not cause unjustified oncological delay.",
+    headM: "Male patient, {a} years — {s}", headF: "Female patient, {a} years — {s}", headX: "Patient, {a} years — {s}", cardG8Bad: "Vulnerability", cardPmiLow: "Low muscle mass", cardPmiOk: "Adequate muscle mass", cardCb_intestinal: "Bowel diversion", cardCb_overlapLow: "Individualise diversion", cardCb_ureterostomy: "Individualise diversion", cardCb_overlapHigh: "Multidisciplinary discussion", cardCb_highRisk: "Consider alternatives", sumDetails: "ASSESSMENT DATA", reportFoot: "Clinical decision-support tool. The final decision is individualised by the treating team.",
     sources: "Sources", references: "References",
   },
 
@@ -452,6 +454,7 @@ export const STRINGS = {
     incompleteHead: "EVALUACIÓN INCOMPLETA", urethraShort: "uretra/cuello:", sumContext: "CONTEXTO",
     sumNeo: "TRATAMIENTO PREOPERATORIO", sumConclusion: "CONCLUSIÓN PREOPERATORIA", sumPlan: "PLAN DE OPTIMIZACIÓN",
     planNone: "Ninguna intervención sugerida por los datos informados", planNote: "La prehabilitación debe individualizarse y no provocar un retraso oncológico injustificado.",
+    headM: "Paciente masculino, {a} años — {s}", headF: "Paciente femenina, {a} años — {s}", headX: "Paciente, {a} años — {s}", cardG8Bad: "Vulnerabilidad", cardPmiLow: "Baja masa muscular", cardPmiOk: "Masa muscular adecuada", cardCb_intestinal: "Derivación intestinal", cardCb_overlapLow: "Individualizar derivación", cardCb_ureterostomy: "Individualizar derivación", cardCb_overlapHigh: "Discusión multidisciplinaria", cardCb_highRisk: "Considerar alternativas", sumDetails: "DATOS DE LA EVALUACIÓN", reportFoot: "Herramienta de apoyo a la decisión clínica. La decisión final la individualiza el equipo asistencial.",
     sources: "Fuentes", references: "Referencias",
   },
 };

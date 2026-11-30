@@ -339,11 +339,28 @@ function update() {
   const neoLine = !neo ? t("notAssessed").toLowerCase() : !treated ? optText("neo") :
     `${optText("neo")}${$("neolast").value ? ", " + t("neoLastShort") + " " + fmtDate($("neolast").value) + (neoAgo != null && neoAgo >= 0 ? " (" + t("daysAgo", { n: neoAgo }) + ")" : "") : ""} · ${t("toxShort")}: ${tox.length ? tox.join(", ").toLowerCase() : TRI.toxq.items.some(([id]) => triVal(id) == null) ? t("notAssessed").toLowerCase() : t("noneF")}${$("toxrec").value ? " (" + optText("toxrec").toLowerCase() + ")" : ""}`;
   const labelsOf = (ids) => ids.map(triLabel).join("; ");
+  // Cartões do relatório (modelo da revisão): G8, MNA-SF, PMI, CABEM
+  const cards = [
+    { k: "G8", v: g8.complete ? `${fmtN(g8.total)}/17` : `${fmtN(g8.min)}–${fmtN(g8.max)}/17`, d: g8.vulnerable == null ? t("incomplete") : t(g8.vulnerable ? "cardG8Bad" : "notVulnerable"), c: g8.vulnerable ? "bad" : "" },
+    { k: "MNA-SF", v: `${mnaT}/14`, d: mnaL, c: mna.status === "malnourished" ? "bad" : mna.status === "risk" ? "warn" : "" },
+    { k: "PMI", v: ps ? fmt(ps.pmi, 1) : "–", d: ps ? t(ps.low ? "cardPmiLow" : "cardPmiOk") : pmiL, c: ps && ps.low ? "bad" : "" },
+    { k: "CABEM", v: cb.complete ? `${cb.score}/6` : `${cb.min}–${cb.max}/6`, d: cb.band ? t("cardCb_" + cb.band) : t("incomplete"), c: cb.band && cb.band !== "intestinal" ? (["overlapHigh", "highRisk"].includes(cb.band) ? "bad" : "warn") : "" },
+  ];
+  const headline = t(sexV ? (female ? "headF" : "headM") : "headX", { a: age ?? "–", s: stage }) + (idTxt ? ` · ${idTxt}` : "");
   const L = [
     `CystoRisk · ${t("tagline")}`,
     `${t("evalDate")}: ${fmtDate($("evaldate").value) || "–"} · CystoRisk v${S.APP_VERSION} (${fmtDate(S.APP_DATE)})`,
     ...(complete ? [] : [`${t("incompleteHead")}: ${missing.join("; ")}`]),
     "",
+    headline,
+    cards.map((c) => `${c.k} ${c.v} (${c.d.toLowerCase()})`).join(" · "),
+    "",
+    t("sumConclusion"),
+    conclusion, "",
+    t("sumPlan"),
+    ...(planTxt.length ? planTxt.map((x) => "☐ " + x) : [t("planNone")]),
+    t("planNote"), "",
+    t("sumDetails"),
     `${t("sumPatient")}: ${idTxt ? idTxt + " · " : ""}${age ?? "–"} ${t("years")}, ${sexV ? t(female ? "female" : "male").toLowerCase() : "–"}, ${t("bmi")} ${b ? fmt(b, 1) : "–"} kg/m², ${stage}`,
     `${t("sumTumor")}: ${optText("hist")} · CIS ${optText("cis").toLowerCase()} · ${t("urethraShort")} ${optText("ureth").toLowerCase()} · ${t("hydro").toLowerCase()} ${optText("hydro").toLowerCase()} · LVI ${optText("lvi").toLowerCase()}`,
     `ECOG ${ecog ?? "–"} · ASA ${asaR} · ${t("creatinine").replace(" (mg/dL)", "")} ${dec("cr")} mg/dL (${t("crcl").split(" ")[0]} ${clCG ? fmt(clCG, 0) : "–"} mL/min${clM != null ? "; " + t("measuredShort") + " " + fmt(clM, 0) : ""}) · ${t("albumin").replace(" (g/dL)", "")} ${dec("alb")} g/dL`,
@@ -362,19 +379,15 @@ function update() {
     `- ${t("divSuggested")}: ${sgLabel}`, "",
     `${t("sumRisk")} (ACS-NSQIP): ${t("rkSerious").replace(" (%)", "").toLowerCase()} ${dec("rk-serious")}%, ${t("rkAny").replace(" (%)", "").toLowerCase()} ${dec("rk-any")}%, ${t("rkDeath").replace(" (%)", "").toLowerCase()} ${dec("rk-death")}%, ${t("stay")} ${dec("rk-los")} ${t("days")}`,
     `${t("sumProg")} (ePrognosis – ${$("rk-epi").value || "–"}): ${t("mortality")} ${dec("rk-epr")}%`, "",
-    `${t("sumConclusion")}: ${conclusion}`, "",
-    t("sumPlan"),
-    ...(planTxt.length ? planTxt.map((x) => "- " + x) : ["- " + t("planNone")]),
-    t("planNote"), "",
     `${t("sources")}: Bellera 2012 (G8); Kaiser 2009 (MNA-SF); Rockwood 2005 (CFS); Cruz-Jentoft 2019 (EWGSOP2); Hamaguchi 2016 (psoas); Galsky 2011; Korkes 2021 (CABEM); Charlson 1987/1994; WHO (Hb); EAU MIBC 2026; ICUD-EAU 2012; AUA/ASCO/SUO 2024; NCCN.`,
-    t("disclaimer"),
+    t("reportFoot"),
   ];
   $("sumTxt").textContent = L.join("\n");
-  renderSummaryDoc(L, complete);
+  renderSummaryDoc(L, complete, cards);
 }
 
 // Versão formatada do resumo (texto justificado, títulos em negrito). A cópia continua em texto simples.
-function renderSummaryDoc(lines, complete) {
+function renderSummaryDoc(lines, complete, cards) {
   const doc = $("sumDoc"); doc.innerHTML = "";
   let list = null;
   const add = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; doc.append(e); return e; };
@@ -390,10 +403,29 @@ function renderSummaryDoc(lines, complete) {
     if (i === 1) { add("p", "sdmeta").textContent = line; return; }
     if (i === 2 && !complete) { labelled(add("p", "sdwarn"), line); return; }
     if (!line) { list = null; return; }
+    const head0 = complete ? 3 : 4; // linha do paciente; a seguinte são os cartões
+    if (i === head0) { add("p", "sdpt").textContent = line; return; }
+    if (i === head0 + 1) {
+      const g = add("div", "sdcards");
+      for (const c of cards) {
+        const e = document.createElement("div"); e.className = "sdcard";
+        const k = document.createElement("span"); k.className = "k"; k.textContent = c.k;
+        const v = document.createElement("span"); v.className = "v " + c.c; v.textContent = c.v;
+        const d = document.createElement("span"); d.className = "d"; d.textContent = c.d;
+        e.append(k, v, d); g.append(e);
+      }
+      return;
+    }
+    if (line.startsWith("☐ ")) {
+      if (!list) list = add("ul", "sdplan");
+      const li = document.createElement("li"); const b = document.createElement("span"); b.className = "box"; b.setAttribute("aria-hidden", "true");
+      li.append(b, line.slice(2)); list.append(li); return;
+    }
     if (line.startsWith("- ")) { if (!list) list = add("ul"); const li = document.createElement("li"); labelled(li, line.slice(2), true); list.append(li); return; }
     list = null;
     if (line === line.toUpperCase() && !line.includes(":")) { add("p", "sdhead").textContent = line; return; }
-    labelled(add("p", i >= lines.length - 2 ? "sdfoot" : line.startsWith(t("sumConclusion")) ? "sdconc" : ""), line);
+    const prev = lines[i - 1];
+    labelled(add("p", i >= lines.length - 2 ? "sdfoot" : prev === t("sumConclusion") ? "sdconc" : ""), line);
   });
 }
 

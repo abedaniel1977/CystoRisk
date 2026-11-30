@@ -98,3 +98,15 @@ button.ghostbtn{background:none;color:var(--accent);border:1px solid var(--accen
 .sumdoc .sdconc{background:var(--accent-soft);padding:8px 10px;border-radius:4px}
 @media (max-width:480px){.tri{grid-template-columns:1fr}}
 @media print{.sumdoc .sdwarn,.sumdoc .sdconc{background:#fff;border:1px solid #999;color:#000}#p-sum .row{display:none!important}}
+.sumdoc .sdpt{font-weight:600;text-align:left;margin-top:4px}
+.sdcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:2px 0 6px}
+.sdcard{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;background:var(--surface);text-align:left}
+.sdcard .k{font-size:.78rem;color:var(--muted)}
+.sdcard .v{font-family:var(--mono);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.sdcard .v.bad{color:var(--bad)} .sdcard .v.warn{color:var(--warn)}
+.sdcard .d{font-size:.85rem;color:var(--muted)}
+.sumdoc ul.sdplan{list-style:none;padding-left:0}
+.sdplan li{display:flex;gap:8px;align-items:baseline;text-align:left}
+.sdplan .box{flex:none;width:.8em;height:.8em;border:1.5px solid var(--fg);border-radius:2px;display:inline-block;transform:translateY(1px)}
+@media print{.sdcards{grid-template-columns:repeat(4,1fr)}.sdcard{background:#fff;border-color:#999}.sdplan .box{border-color:#000}}
+.sumdoc .sdconc{hyphens:manual;-webkit-hyphens:manual;text-align:left}
