@@ -5,7 +5,8 @@ export const LANGS = { pt: "Português", en: "English", es: "Español" };
 
 export const STRINGS = {
   pt: {
-    tagline: "Avaliação pré-operatória para cistectomia radical",
+    tagline: "Apoio à decisão na cistectomia radical",
+    slogan: "Avalie o risco. Personalize a cirurgia. Otimize os resultados.",
         example: "Exemplo preenchido com um paciente fictício.",
     reset: "Limpar e começar novo paciente",
     quick: "Resumo rápido",
@@ -161,7 +162,8 @@ export const STRINGS = {
   },
 
   en: {
-    tagline: "Preoperative assessment for radical cystectomy",
+    tagline: "Radical Cystectomy Decision Support",
+    slogan: "Assess risk. Personalize surgery. Optimize outcomes.",
         example: "Pre-filled with a fictitious example patient.",
     reset: "Clear and start a new patient",
     quick: "Quick summary",
@@ -310,7 +312,8 @@ export const STRINGS = {
   },
 
   es: {
-    tagline: "Evaluación preoperatoria para cistectomía radical",
+    tagline: "Apoyo a la decisión en cistectomía radical",
+    slogan: "Evalúe el riesgo. Personalice la cirugía. Optimice los resultados.",
         example: "Ejemplo completado con un paciente ficticio.",
     reset: "Limpiar y empezar un nuevo paciente",
     quick: "Resumen rápido",
