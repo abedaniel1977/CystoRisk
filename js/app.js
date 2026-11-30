@@ -1,4 +1,5 @@
 // CystoRisk – interface. Toda a lógica clínica está em scores.js.
+// Regra de segurança: nada que não foi preenchido é tratado como normal. Campos vazios = "não avaliado".
 import * as S from "./scores.js";
 import { LANGS, makeT } from "./i18n.js";
 
@@ -6,20 +7,30 @@ const $ = (id) => document.getElementById(id);
 let lang = "pt";
 let t = makeT(lang);
 const num = (id) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : null; };
+const sel = (id) => { const v = $(id).value; return v === "" ? null : v; };
+const selNum = (id) => { const v = sel(id); return v == null ? null : +v; };
+const triVal = (id) => { const e = $(id); if (!e || e.value === "") return null; return e.value === "1"; };
 const fmt = (n, d) => { const s = n.toFixed(d); return lang === "en" ? s : s.replace(".", ","); };
+const fmtN = (n) => (Number.isInteger(n) ? String(n) : fmt(n, 1));
 const dec = (id) => { const v = $(id).value; return v === "" ? "–" : (lang === "en" ? v : v.replace(".", ",")); };
 function setPill(el, cls, txt) { el.className = "pill " + cls; el.textContent = txt; }
-const optText = (id) => { const s = $(id); return s.options[s.selectedIndex].text; };
+const optText = (id) => { const s = $(id); return s.value === "" ? t("notAssessed") : s.options[s.selectedIndex].text; };
+const joinList = (xs) => (xs.length <= 1 ? xs.join("") : xs.slice(0, -1).join(", ") + " " + t("and") + " " + xs[xs.length - 1]);
+const noParen = (s) => s.replace(/ \([^)]*\)$/, "");
+const lc1 = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const fmtDate = (iso) => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return lang === "en" ? iso : `${d}/${m}/${y}`; };
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 // ---------- Estrutura dinâmica ----------
+// G8: nenhum item vem pré-marcado; F (IMC) e idade são automáticos.
 const G8 = [
-  { id: "A", opts: [0, 1, 2], d: 2 },
-  { id: "B", opts: [0, 1, 2, 3], d: 2 },
-  { id: "C", opts: [0, 1, 2], d: 2 },
-  { id: "E", opts: [0, 1, 2], d: 2 },
+  { id: "A", opts: [0, 1, 2] },
+  { id: "B", opts: [0, 1, 2, 3] },
+  { id: "C", opts: [0, 1, 2] },
+  { id: "E", opts: [0, 1, 2] },
   { id: "F", auto: true, labels: ["< 19", "19 – < 21", "21 – < 23", "≥ 23"], opts: [0, 1, 2, 3] },
-  { id: "H", opts: [0, 1], d: 0, yesNo: true },
-  { id: "P", opts: [0, 0.5, 1, 2], d: 2, keys: ["g8P0", "g8P1", "g8P2", "g8P3"] },
+  { id: "H", opts: [0, 1], yesNo: true },
+  { id: "P", opts: [0, 0.5, 1, 2], keys: ["g8P0", "g8P1", "g8P2", "g8P3"] },
   { id: "Age", auto: true, labels: ["> 85", "80 – 85", "< 80"], opts: [0, 1, 2] },
 ];
 function buildG8() {
@@ -31,59 +42,84 @@ function buildG8() {
     const txt = document.createElement("span"); txt.textContent = t(it.id === "Age" ? "g8Age" : "g8" + it.id);
     lab.append(letter, txt);
     if (it.auto) { const a = document.createElement("span"); a.className = "auto"; a.textContent = " · " + t("auto"); lab.append(a); }
-    const sel = document.createElement("select"); sel.id = "g8-" + it.id; if (it.auto) sel.disabled = true;
+    const s = document.createElement("select"); s.id = "g8-" + it.id; if (it.auto) s.disabled = true;
+    s.add(new Option("–", ""));
     it.opts.forEach((v, i) => {
-      let label = it.labels ? it.labels[i] : it.keys ? t(it.keys[i]) : it.yesNo ? t(i === 0 ? "yes" : "no") : t(`g8${it.id}${v}`);
-      const o = new Option(`${label} (${String(v).replace(".", lang === "en" ? "." : ",")})`, v);
-      if (i === it.d) o.selected = true;
-      sel.add(o);
+      const label = it.labels ? it.labels[i] : it.keys ? t(it.keys[i]) : it.yesNo ? t(i === 0 ? "yes" : "no") : t(`g8${it.id}${v}`);
+      s.add(new Option(`${label} (${String(v).replace(".", lang === "en" ? "." : ",")})`, v));
     });
-    w.append(lab, sel); box.append(w);
-  }
-}
-function buildCCI() {
-  const box = $("cciq"); box.innerHTML = "";
-  for (const [k, p] of S.CHARLSON_ITEMS) {
-    const l = document.createElement("label"); l.className = "note"; l.style.color = "var(--fg)";
-    const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "cci-" + k;
-    const s = document.createElement("span"); s.textContent = ` ${t("cci_" + k)} `;
-    const pts = document.createElement("span"); pts.style.color = "var(--muted)"; pts.textContent = `(${p})`;
-    l.append(cb, s, pts); box.append(l);
+    w.append(lab, s); box.append(w);
   }
 }
 
-// ---------- Paciente de exemplo ----------
+// Itens de três estados: "–" não avaliado, ausente/não, presente/sim.
+const TRI = {
+  cisq: { kind: "pres", items: [["cis-hear", "cisHearing"], ["cis-neur", "cisNeuro"], ["cis-hf", "cisHf"]] },
+  cciq: { kind: "pres", items: S.CHARLSON_ITEMS.map(([k, p]) => ["cci-" + k, "cci_" + k, `(${p})`]) },
+  dvAbsq: { kind: "pres", items: [["dv-neuro", "cNeuro"], ["dv-life", "cLife"], ["dv-renal", "cRenal", "", "dv-renalHint"], ["dv-liver", "cLiver"], ["dv-margin", "cMargin"]] },
+  dvRelq: { kind: "pres", items: [["dv-rt", "cRt"], ["dv-stric", "cStric"], ["dv-sphinc", "cSphinc"], ["dv-dext", "cDext"]] },
+  nbq: { kind: "yes", items: [["nb-ureth", "nbUreth"], ["nb-sphinc", "nbSphinc"], ["nb-bowel", "nbBowel"], ["nb-comp", "nbComp"]] },
+  ctxq: { kind: "pres", items: [["cx-abd", "cxAbd"], ["cx-rt", "cxRt"], ["cx-support", "cxSupport", "", "", "yes"]] },
+  toxq: { kind: "pres", items: [["tx-neuro", "txNeuro"], ["tx-skin", "txSkin"], ["tx-renal", "txRenal"], ["tx-immune", "txImmune"], ["tx-glyc", "txGlyc"], ["tx-heme", "txHeme"]] },
+};
+function buildTri() {
+  for (const [box, def] of Object.entries(TRI)) {
+    const el = $(box); el.innerHTML = "";
+    for (const [id, key, pts = "", hintId = "", kind = def.kind] of def.items) {
+      const row = document.createElement("div"); row.className = "tri";
+      const lab = document.createElement("label"); lab.htmlFor = id;
+      const s1 = document.createElement("span"); s1.textContent = t(key); s1.dataset.i18nKey = key; lab.append(s1);
+      if (pts) { const p = document.createElement("span"); p.className = "pts"; p.textContent = " " + pts; lab.append(p); }
+      const hint = document.createElement("span"); hint.className = "auto"; hint.id = hintId || id + "-hint"; lab.append(" ", hint);
+      const s = document.createElement("select"); s.id = id;
+      s.add(new Option(t("notAssessed"), ""));
+      s.add(new Option(t(kind === "yes" ? "no" : "absent"), "0"));
+      s.add(new Option(t(kind === "yes" ? "yes" : "present"), "1"));
+      row.append(lab, s); el.append(row);
+    }
+  }
+  const cfs = $("cfs"); while (cfs.options.length > 1) cfs.remove(1);
+  for (let i = 1; i <= 9; i++) cfs.add(new Option(`${i} – ${t("cfs" + i)}`, i));
+}
+const triLabel = (id) => { const e = $(id); return e.parentElement.querySelector("label span").textContent; };
+
+// ---------- Paciente de exemplo (fictício, completo) ----------
 const EXAMPLE = {
-  age: 77, sex: "M", wt: 72, ht: 1.70, cr: 1.1, alb: 3.6, ecog: "1", asa: "3", ct: "cT3", cn: "0",
-  hist: "pure", cis: "0", ureth: "0", hydro: "0", lvi: "na", "mna-d": "2", pr: 8.1, pl: 8.6,
+  age: 77, sex: "M", wt: 72, ht: 1.70, cr: 1.1, alb: 3.6, hb: 12.1, ecog: "1", asa: "3", ct: "cT3", cn: "0",
+  hist: "pure", cis: "0", ureth: "0", hydro: "0", lvi: "na", smoke: "former", pref: "none",
+  "g8-A": "1", "g8-B": "2", "g8-C": "2", "g8-E": "2", "g8-H": "0", "g8-P": "0", "mna-d": "0",
+  cfs: "4", grip: 29, ctdate: "2026-10-12", pr: 8.1, pl: 8.6, neo: "gc", neolast: "2026-11-02", toxrec: "yes",
   "rk-serious": 22.4, "rk-any": 38.0, "rk-death": 2.1, "rk-los": 8.5, "rk-epi": "Lee (4y)", "rk-epr": 27,
-  checks: ["cci-mi", "cci-copd", "cci-dm"],
+  tri: { "cci-mi": "1", "cci-copd": "1", "cci-dm": "1", "nb-ureth": "1", "nb-sphinc": "1", "nb-bowel": "1", "nb-comp": "1", "cx-support": "1" },
+  fillAbsent: ["cisq", "cciq", "dvAbsq", "dvRelq", "ctxq", "toxq"],
 };
 function loadPatient(p) {
-  document.querySelectorAll("#p-pt input, #p-fr input, #p-risk input").forEach((e) => { if (e.id !== "cm" && e.id !== "cf") e.value = ""; });
-  document.querySelectorAll("input[type=checkbox]").forEach((e) => { e.checked = false; });
-  for (const [k, v] of Object.entries(p)) if (k !== "checks" && $(k)) $(k).value = v;
-  (p.checks || []).forEach((id) => { if ($(id)) $(id).checked = true; });
+  document.querySelectorAll("#p-pt input, #p-fr input, #p-cis input, #p-risk input").forEach((e) => { if (e.id !== "cm" && e.id !== "cf") e.value = ""; });
+  document.querySelectorAll("#p-pt select, #p-fr select:not(#ref), #p-cis select, #p-dv select").forEach((e) => { e.value = ""; });
+  $("hideId").checked = false;
+  for (const [k, v] of Object.entries(p)) if (!["tri", "fillAbsent"].includes(k) && $(k)) $(k).value = v;
+  for (const [k, v] of Object.entries(p.tri || {})) if ($(k)) $(k).value = v;
+  (p.fillAbsent || []).forEach(fillAbsent);
   update();
 }
+function fillAbsent(box) { document.querySelectorAll(`#${box} select`).forEach((s) => { if (s.value === "" && !s.disabled) s.value = "0"; }); }
 
 // ---------- Tradução ----------
 function applyLang(l) {
   lang = LANGS[l] ? l : "pt"; t = makeT(lang);
   document.documentElement.lang = lang === "pt" ? "pt-BR" : lang;
-  const keep = {}; document.querySelectorAll("#g8q select, #cciq input").forEach((e) => { keep[e.id] = e.type === "checkbox" ? e.checked : e.value; });
+  const keep = {}; document.querySelectorAll("#g8q select, .trilist select, #cfs").forEach((e) => { keep[e.id] = e.value; });
   document.querySelectorAll("[data-i18n]").forEach((e) => { e.textContent = t(e.dataset.i18n); });
-  buildG8(); buildCCI();
-  for (const [id, v] of Object.entries(keep)) { const e = $(id); if (!e) continue; if (e.type === "checkbox") e.checked = v; else e.value = v; }
+  buildG8(); buildTri();
+  for (const [id, v] of Object.entries(keep)) { const e = $(id); if (e) e.value = v; }
   try { localStorage.setItem("cystorisk.lang", lang); } catch (e) { /* sem armazenamento */ }
   update();
 }
 
 // ---------- Cálculo e renderização ----------
-// Data de nascimento para exibição (en: ISO, sem ambiguidade; pt/es: dd/mm/aaaa).
-const fmtDate = (iso) => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return lang === "en" ? iso : `${d}/${m}/${y}`; };
-
 function update() {
+  $("verTxt").textContent = `v${S.APP_VERSION} (${S.APP_DATE})`;
+  if (!$("evaldate").value) $("evaldate").value = todayIso();
   // Idade automática pela data de nascimento (só na memória da aba; nada é salvo).
   const dobAge = S.ageFromBirthDate($("dob").value);
   $("age").readOnly = dobAge != null; $("ageAuto").hidden = dobAge == null;
@@ -95,120 +131,250 @@ function update() {
   const pname = anon ? "" : $("pname").value.trim(), dob = !anon && dobAge != null ? fmtDate($("dob").value) : "";
   const idTxt = [pname, dob && `${t("dobShort")} ${dob}`].filter(Boolean).join(", ");
 
-  const age = num("age"), female = $("sex").value === "F", wt = num("wt"), ht = num("ht"), cr = num("cr");
-  const ecog = +$("ecog").value, asa = +$("asa").value, cn = $("cn").value === "1";
-  const histV = $("hist").value, ur = $("ureth").value, hy = +$("hydro").value, lvi = $("lvi").value;
-  const b = S.bmi(wt, ht), cl = S.cockcroftGault({ age, weightKg: wt, creatinine: cr, female });
-  $("bmi").textContent = b ? fmt(b, 1) : "–"; $("clcr").textContent = cl ? fmt(cl, 0) : "–";
-  const asaR = ["", "I", "II", "III", "IV"][asa];
-  $("qPt").textContent = `${pname ? pname + " · " : ""}${histV !== "pure" ? "⚠ " + t("variantFlag") + " · " : ""}${age ?? "–"} ${t("years")} · ${female ? "F" : "M"} · ${t("bmi")} ${b ? fmt(b, 1) : "–"} · ${t("crcl").split(" ")[0]} ${cl ? fmt(cl, 0) : "–"} · ECOG ${ecog} · ASA ${asaR} · ${$("ct").value}${cn ? "N+" : "N0"}`;
+  const age = num("age"), sexV = sel("sex"), female = sexV === "F", wt = num("wt"), ht = num("ht"), cr = num("cr");
+  const ecog = selNum("ecog"), asa = selNum("asa"), cnV = sel("cn"), cn = cnV == null ? null : cnV === "1";
+  const histV = sel("hist"), ur = sel("ureth"), hy = selNum("hydro"), alb = num("alb"), hb = num("hb");
+  const b = S.bmi(wt, ht);
+  const clCG = sexV ? S.cockcroftGault({ age, weightKg: wt, creatinine: cr, female }) : null;
+  const clM = num("crm"), cl = clM ?? clCG;
+  $("bmi").textContent = b ? fmt(b, 1) : "–"; $("clcr").textContent = clCG ? fmt(clCG, 0) : "–";
+  const asaR = asa ? ["", "I", "II", "III", "IV"][asa] : "–";
+  const stage = `${$("ct").value || "cT?"}${cn == null ? "N?" : cn ? "N+" : "N0"}`;
+  const sexTxt = sexV ? (female ? "F" : "M") : "–";
+  $("qPt").textContent = `${pname ? pname + " · " : ""}${histV && histV !== "pure" ? "⚠ " + t("variantFlag") + " · " : ""}${age ?? "–"} ${t("years")} · ${sexTxt} · ${t("bmi")} ${b ? fmt(b, 1) : "–"} · ${t("crcl").split(" ")[0]} ${cl ? fmt(cl, 0) : "–"} · ECOG ${ecog ?? "–"} · ASA ${asaR} · ${stage}`;
+  const missing = []; // pendências essenciais (rótulos já traduzidos)
+  const need = (cond, key) => { if (cond) missing.push(t(key)); };
+  need(age == null, "age"); need(!sexV, "sex"); need(wt == null, "weight"); need(ht == null, "height"); need(cr == null, "creatinine");
+  need(ecog == null, "ecog"); need(asa == null, "asa"); need(cnV == null, "cN");
 
-  // G8 automáticos
-  if (b) $("g8-F").value = S.bmiPoints(b);
-  if (age) $("g8-Age").value = S.g8AgePoints(age);
-  const g = (id) => parseFloat($("g8-" + id).value);
+  // Hemoglobina
+  const an = sexV ? S.anemia(hb, female) : null;
+  $("hbPill").hidden = !an; if (an) setPill($("hbPill"), an.anemic ? "warn" : "ok", an.anemic ? t("anemia") : t("noAnemia"));
+
+  // G8 (F e idade automáticos; vazios se IMC ou idade faltarem)
+  $("g8-F").value = b ? S.bmiPoints(b) : "";
+  $("g8-Age").value = age != null ? S.g8AgePoints(age) : "";
+  const g = (id) => { const v = $("g8-" + id).value; return v === "" ? null : parseFloat(v); };
   const g8 = S.g8({ A: g("A"), B: g("B"), C: g("C"), E: g("E"), F: g("F"), H: g("H"), P: g("P"), ageItem: g("Age") });
-  const g8t = Number.isInteger(g8.total) ? String(g8.total) : fmt(g8.total, 1);
+  const g8t = g8.complete ? fmtN(g8.total) : `${fmtN(g8.min)}–${fmtN(g8.max)}`;
+  const g8Lbl = g8.vulnerable == null ? t("incomplete") : t(g8.vulnerable ? "vulnerable" : "notVulnerable");
   $("g8tot").textContent = g8t + " / 17"; $("sumG8").textContent = g8t;
-  [$("g8pill"), $("sumG8p")].forEach((e) => setPill(e, g8.vulnerable ? "bad" : "ok", t(g8.vulnerable ? "vulnerable" : "notVulnerable")));
+  [$("g8pill"), $("sumG8p")].forEach((e) => setPill(e, g8.vulnerable == null ? "na" : g8.vulnerable ? "bad" : "ok", g8Lbl));
+  if (!g8.complete && g8.vulnerable == null) missing.push(`G8 (${g8.missing.map((k) => (k === "ageItem" ? t("g8Age") : k)).join(", ")})`);
 
-  const mna = S.mnaSF({ A: g("A"), B: g("B"), C: g("C"), D: +$("mna-d").value, E: g("E"), F: g("F") });
-  const mnaL = t({ normal: "mnaNormal", risk: "mnaRisk", malnourished: "mnaMal" }[mna.status]);
-  $("mnaTot").textContent = mna.total + " / 14"; setPill($("mnaPill"), { normal: "ok", risk: "warn", malnourished: "bad" }[mna.status], mnaL);
+  const mna = S.mnaSF({ A: g("A"), B: g("B"), C: g("C"), D: selNum("mna-d"), E: g("E"), F: g("F") });
+  const mnaL = mna.status ? t({ normal: "mnaNormal", risk: "mnaRisk", malnourished: "mnaMal" }[mna.status]) : t("incomplete");
+  const mnaT = mna.complete ? String(mna.total) : `${mna.min}–${mna.max}`;
+  $("mnaTot").textContent = mnaT + " / 14"; setPill($("mnaPill"), { normal: "ok", risk: "warn", malnourished: "bad" }[mna.status] || "na", mnaL);
+  if (!mna.status) missing.push(`MNA-SF (${mna.missing.join(", ")})`);
 
+  // CFS e preensão palmar (recomendados, não bloqueiam)
+  const cfs = selNum("cfs"), cfsB = S.cfsBand(cfs);
+  $("cfsTot").textContent = cfs ? cfs + " / 9" : "–";
+  setPill($("cfsPill"), !cfsB ? "na" : cfsB === "fit" ? "ok" : cfsB === "vulnerable" ? "warn" : "bad", cfsB ? t("cfsB_" + cfsB) : t("notAssessed"));
+  const grip = num("grip"), lg = sexV ? S.lowGrip(grip, female) : null;
+  $("gripPill").hidden = lg == null; if (lg != null) setPill($("gripPill"), lg ? "warn" : "ok", t(lg ? "gripLow" : "gripOk"));
+
+  // Psoas: exige os dois lados
   const custom = $("ref").value === "custom"; $("customRow").hidden = !custom;
-  const ps = S.psoasIndex({ rightCm2: num("pr"), leftCm2: num("pl"), heightM: ht, female,
-    cutoffs: custom ? { male: num("cm"), female: num("cf") } : S.PSOAS_CUTOFFS_HAMAGUCHI });
-  const pmiL = ps ? t(ps.low ? "pmiLow" : "pmiOk", { x: fmt(ps.cutoff, 2) }) : t("fillIn");
+  const pr = num("pr"), pl = num("pl");
+  const ps = sexV ? S.psoasIndex({ rightCm2: pr, leftCm2: pl, heightM: ht, female, cutoffs: custom ? { male: num("cm"), female: num("cf") } : S.PSOAS_CUTOFFS_HAMAGUCHI }) : null;
+  const oneSide = (pr > 0) !== (pl > 0);
+  const pmiL = ps ? t(ps.low ? "pmiLow" : "pmiOk", { x: fmt(ps.cutoff, 2) }) : oneSide ? t("psoasBoth") : t("notMeasured");
   $("pmi").textContent = ps ? fmt(ps.pmi, 2) : "–"; $("sumPMI").textContent = ps ? fmt(ps.pmi, 2) : "–";
-  [$("pmipill"), $("sumPMIp")].forEach((e) => setPill(e, !ps ? "na" : ps.low ? "bad" : "ok", pmiL));
+  [$("pmipill"), $("sumPMIp")].forEach((e) => setPill(e, !ps ? (oneSide ? "warn" : "na") : ps.low ? "bad" : "ok", pmiL));
+  const ctd = $("ctdate").value, ctAgo = S.daysSince(ctd);
 
-  // Tumor
-  const urBlocked = ur === "str" || ur === "neck";
-  const urName = t(ur === "str" ? "uStr" : "uNeck").toLowerCase();
-  const nbU = $("nb-ureth"); nbU.disabled = urBlocked; if (urBlocked) nbU.checked = false;
-  $("nbUrethNote").textContent = urBlocked ? `(${t("nbBlocked", { x: urName })})` : ur === "muc" ? `(${t("nbMuc")})` : "";
+  // Tumor e uretra
+  const uSt = S.urethraStatus(ur);
+  const nbU = $("nb-ureth");
+  if (uSt === "blocked") { nbU.value = "0"; nbU.disabled = true; } else nbU.disabled = false;
+  $("nbUrethNote").textContent = uSt === "blocked" ? t("nbBlocked") : uSt === "frozen" ? t("nbFrozen", { x: optText("ureth").toLowerCase() }) : "";
   const notes = [];
-  if (urBlocked) notes.push(t("noteUrethraBlock", { x: urName }));
+  if (uSt === "blocked") notes.push(t("noteUrethraBlock"));
+  if (uSt === "frozen") notes.push(t("noteUrethraFrozen"));
   if (hy) notes.push(t("noteHydro"));
-  if (histV !== "pure") notes.push(t("noteVariant"));
+  if (histV && histV !== "pure") notes.push(t("noteVariant"));
   $("tumorNote").textContent = notes.join(" ");
 
-  // Cisplatina
-  const ce = S.cisplatinEligibility({ ecog, crcl: cl, hearingLoss: $("cis-hear").checked, neuropathy: $("cis-neur").checked, heartFailure: $("cis-hf").checked });
+  // Cisplatina (Galsky + zona cinzenta renal)
+  const ce = S.cisplatinEligibility({ ecog, crcl: cl, hearingLoss: triVal("cis-hear"), neuropathy: triVal("cis-neur"), heartFailure: triVal("cis-hf") });
   const cKeys = { ecog: "critEcog", crcl: "critCrcl", hearing: "critHearing", neuropathy: "critNeuro", heartFailure: "critHf" };
   $("cisItems").innerHTML = "";
-  for (const [k, v] of Object.entries(ce.criteria)) { const s = document.createElement("span"); setPill(s, v ? "bad" : "ok", `${t(cKeys[k])}: ${t(v ? "yes" : "no")}`); $("cisItems").append(s); }
+  for (const [k, v] of Object.entries(ce.criteria)) {
+    const s = document.createElement("span");
+    const renalGrey = k === "crcl" && ce.renal === "grey";
+    setPill(s, v == null ? "na" : renalGrey ? "warn" : v ? "bad" : "ok", `${t(cKeys[k])}: ${v == null ? t("notAssessed") : t(v ? "yes" : "no")}`);
+    $("cisItems").append(s);
+  }
   const cisWhy = Object.entries(ce.criteria).filter(([, v]) => v).map(([k]) => t(cKeys[k])).join(", ");
-  setPill($("cisPill"), ce.eligible ? "ok" : "bad", t(ce.eligible ? "eligible" : "ineligible") + (ce.eligible ? "" : " (Galsky)"));
-  const cisKnown = cl != null || !ce.eligible;
-  $("sumCis").textContent = cisKnown ? t(ce.eligible ? "yes" : "no") : "–";
-  setPill($("sumCisp"), !cisKnown ? "na" : ce.eligible ? "ok" : "bad", !cisKnown ? t("fillIn") : t(ce.eligible ? "eligible" : "ineligible"));
-  if (!cisKnown) setPill($("cisPill"), "na", t("fillIn"));
-  $("cisHist").textContent = histV === "ne" ? t("cisNe") : histV !== "pure" ? t("cisVariant") : "";
+  const cisMiss = ce.missing.map((k) => t(cKeys[k]).replace(/ [<≥].*$/, "")).join(", ");
+  const cisCls = { eligible: "ok", borderline: "warn", ineligible: "bad", incomplete: "na" }[ce.status];
+  const cisLbl = t("cis_" + ce.status);
+  setPill($("cisPill"), cisCls, cisLbl + (ce.status === "ineligible" ? " (Galsky)" : ""));
+  setPill($("sumCisp"), cisCls, cisLbl);
+  $("sumCis").textContent = { eligible: t("yes"), borderline: "40–59", ineligible: t("no"), incomplete: "–" }[ce.status];
+  $("cisRenal").textContent = (clM != null ? t("crUsingMeasured") + " " : "") + (ce.renal ? t("renal_" + ce.renal) : "");
+  $("cisHist").textContent = histV === "ne" ? t("cisNe") : histV && histV !== "pure" ? t("cisVariant") : "";
+  if (ce.status === "incomplete") missing.push(`${t("tabCis")} (${cisMiss})`);
 
-  // AA-CCI e CABEM
-  const present = S.CHARLSON_ITEMS.map(([k]) => k).filter((k) => $("cci-" + k).checked);
-  const cci = S.ageAdjustedCharlson(age || 0, present);
-  $("cciTot").textContent = cci.total; $("cciAge").textContent = t("cciAge", { x: cci.agePts });
-  const cb = S.cabem({ ecog, asa, aaCci: cci.total, age: age || 0, mnaSf: mna.total, nodePositive: cn });
+  // Tratamento sistêmico pré-operatório
+  const neo = sel("neo"), treated = neo && neo !== "upfront";
+  document.querySelectorAll(".neoOnly").forEach((e) => { e.hidden = !treated; });
+  const neoAgo = treated ? S.daysSince($("neolast").value) : null;
+  $("neoDays").textContent = neoAgo != null && neoAgo >= 0 ? `(${t("daysAgo", { n: neoAgo })})` : "";
+  const tox = treated ? TRI.toxq.items.filter(([id]) => triVal(id) === true).map(([id]) => triLabel(id)) : [];
+  const toxNotRec = treated && $("toxrec").value === "no";
+  const nn = [];
+  if (treated && triVal("tx-immune")) nn.push(t("noteImmune"));
+  if (treated && triVal("tx-glyc")) nn.push(t("noteGlyc"));
+  if (toxNotRec) nn.push(t("noteToxNotRec"));
+  $("neoNoteDyn").textContent = nn.join(" ");
+
+  // AA-CCI (hierárquico, três estados) e CABEM
+  const cciSt = Object.fromEntries(S.CHARLSON_ITEMS.map(([k]) => [k, triVal("cci-" + k)]));
+  for (const [mild, severe] of S.CHARLSON_HIERARCHY) {
+    const h = $("cci-" + mild + "-hint");
+    h.textContent = cciSt[severe] === true ? `(${t("cciSuperseded", { x: triLabel("cci-" + severe) })})` : "";
+  }
+  const cci = S.ageAdjustedCharlson(age, cciSt);
+  $("cciTot").textContent = cci.complete ? cci.total : `${cci.min}–${cci.max}`;
+  $("cciAge").textContent = cci.agePts != null ? t("cciAge", { x: cci.agePts }) : "";
+  const cb = S.cabem({ ecog, asa, aaCci: cci.total, aaCciMin: cci.min, aaCciMax: cci.max, age, mnaSf: mna.total, mnaMin: mna.min, mnaMax: mna.max, nodePositive: cn });
   const cbKeys = { ecog: "cbEcog", asa: "cbAsa", aaCci: "cbCci", age: "cbAge", mna: "cbMna", nodes: "cbNodes" };
   $("cbItems").innerHTML = "";
-  for (const [k, v] of Object.entries(cb.criteria)) { const s = document.createElement("span"); setPill(s, v ? "bad" : "ok", `${t(cbKeys[k])}: ${v ? 1 : 0}`); $("cbItems").append(s); }
-  const bandCls = { intestinal: "ok", ureterostomy: "warn", avoid: "bad" }[cb.band];
-  const bandRange = { intestinal: "0–1", ureterostomy: "2–3", avoid: "4–6" }[cb.band];
-  const bandTxt = t({ intestinal: "bandIntestinal", ureterostomy: "bandUreterostomy", avoid: "bandAvoid" }[cb.band]);
-  $("cbTot").textContent = cb.score + " / 6"; $("cbRec").textContent = bandTxt; setPill($("cbPill"), bandCls, bandRange);
-  $("sumCB").textContent = age ? cb.score : "–"; setPill($("sumCBp"), age ? bandCls : "na", age ? bandRange : t("fillIn"));
+  for (const [k, v] of Object.entries(cb.criteria)) { const s = document.createElement("span"); setPill(s, v == null ? "na" : v ? "bad" : "ok", `${t(cbKeys[k])}: ${v == null ? "?" : v ? 1 : 0}`); $("cbItems").append(s); }
+  $("cbAgeNote").hidden = age !== 75; $("cbAgeNote").textContent = t("cbAge75");
+  const bandCls = { intestinal: "ok", overlapLow: "warn", ureterostomy: "warn", overlapHigh: "bad", highRisk: "bad" };
+  const bandRange = { intestinal: "0–1", overlapLow: t("overlap2"), ureterostomy: "3", overlapHigh: t("overlap4"), highRisk: "5–6" };
+  const bandTxt = cb.band ? t("band_" + cb.band) : t("cbIncomplete", { a: cb.min, b: cb.max });
+  $("cbTot").textContent = cb.complete ? cb.score + " / 6" : `${cb.min}–${cb.max} / 6`; $("cbRec").textContent = bandTxt;
+  setPill($("cbPill"), cb.band ? bandCls[cb.band] : "na", cb.band ? bandRange[cb.band] : t("incomplete"));
+  $("sumCB").textContent = cb.complete ? cb.score : `${cb.min}–${cb.max}`;
+  setPill($("sumCBp"), cb.band ? bandCls[cb.band] : "na", cb.band ? bandRange[cb.band] : t("incomplete"));
+  if (!cci.complete && !(cb.criteria.aaCci != null)) missing.push(t("cciMissing", { n: cci.missing.filter((k) => k !== "age").length }));
 
-  // Derivação
+  // Derivação: contraindicações e requisitos (três estados)
   $("dv-renalHint").textContent = cl ? `(${t("crcl").split(" ")[0]} ${fmt(cl, 0)} mL/min)` : "";
-  const abs = [...document.querySelectorAll(".dv-abs")].filter((e) => e.checked);
-  const rel = [...document.querySelectorAll(".dv-rel")].filter((e) => e.checked);
-  setPill($("dvPill"), abs.length ? "bad" : rel.length ? "warn" : "ok", t(abs.length ? "contraAbs" : rel.length ? "contraRel" : "contraNone"));
-  const req = [...document.querySelectorAll(".nb-req")], reqOk = req.every((e) => e.checked), reqN = req.filter((e) => e.checked).length;
-  setPill($("nbPill"), reqOk ? "ok" : "warn", reqOk ? t("reqsOk") : t("reqsN", { n: reqN, t: req.length }));
-  const sg = S.diversionSuggestion({ cabemScore: cb.score, absoluteContra: abs.length > 0, relativeContra: rel.length > 0, neobladderReqsMet: reqOk, urethraInvolved: urBlocked });
-  const sgMap = {
-    avoid: ["bad", "sAvoid", "tAvoid"], ureterostomy: ["warn", "sUreterostomy", "tUreterostomy"], neobladder: ["ok", "sNeobladder", "tNeobladder"],
-    conduit: ["ok", "sConduit", { absolute: "tConduitAbs", urethra: "tConduitUreth", reqs: "tConduitReqs" }[sg.reason]],
-  }[sg.key];
-  if (sg.key === "conduit" && sg.reason === "absolute") sgMap[0] = "warn";
-  const sgLabel = t(sgMap[1]);
-  setPill($("recPill"), sgMap[0], sgLabel); setPill($("qRec"), age ? sgMap[0] : "na", age ? sgLabel : t("fillIn"));
-  $("recTxt").textContent = t(sgMap[2], { s: cb.score }) + (sg.relative ? t("tRelative") : "");
+  const absIds = TRI.dvAbsq.items.map(([id]) => id), relIds = TRI.dvRelq.items.map(([id]) => id);
+  const absV = absIds.map(triVal), relV = relIds.map(triVal);
+  const absent = absV.some((v) => v === true) ? true : absV.some((v) => v === null) ? null : false;
+  const absOn = absIds.filter((id) => triVal(id) === true), relOn = relIds.filter((id) => triVal(id) === true);
+  const absNA = absV.filter((v) => v === null).length;
+  setPill($("dvPill"), absOn.length ? "bad" : relOn.length ? "warn" : absNA ? "na" : "ok",
+    absOn.length ? t("contraAbs") : relOn.length ? t("contraRel") : absNA ? t("contraNA", { n: absNA }) : t("contraNone"));
+  if (absNA) missing.push(t("contraMissing", { n: absNA }));
+  const dvn = [];
+  if (triVal("cx-rt") === true && triVal("dv-rt") !== true) dvn.push(t("noteRtLink"));
+  if (triVal("cx-abd") === true) dvn.push(t("noteAbd"));
+  $("dvCtxNote").textContent = dvn.join(" ");
+  const reqIds = TRI.nbq.items.map(([id]) => id), reqV = reqIds.map(triVal);
+  const reqN = reqV.filter((v) => v === true).length;
+  const reqMet = reqV.some((v) => v === false) ? false : reqV.every((v) => v === true) ? true : null;
+  setPill($("nbPill"), reqMet ? "ok" : reqMet === false ? "bad" : "na", reqMet ? t("reqsOk") : reqMet === false ? t("reqsFail") : t("reqsN", { n: reqN, t: reqIds.length }));
+
+  const sg = S.diversionSuggestion({ cabemScore: cb.score, absoluteContra: absent, relativeContra: relOn.length > 0, neobladderReqsMet: reqMet, urethraBlocked: uSt === "blocked" });
+  const sgCls = { incomplete: "na", highRisk: "bad", overlapHigh: "bad", ureterostomy: "warn", conduit: "ok", neobladder: "ok" }[sg.key];
+  const sgLabel = t("s_" + sg.key) + (sg.overlap ? " · " + t("orUreterostomy") : "");
+  const sgText = sg.key === "incomplete" ? t("tIncomplete", { x: cb.missing.map((k) => t(cbKeys[k]).replace(/ [<≥>].*$/, "")).join(", "), a: cb.min, b: cb.max })
+    : t(sg.key === "conduit" ? "tConduit_" + sg.reason : "t_" + sg.key, { s: cb.score }) + (sg.relative ? t("tRelative") : "") + (sg.overlap ? t("tOverlap2") : "");
+  setPill($("recPill"), sgCls, sgLabel); setPill($("qRec"), sgCls, sgLabel);
+  $("recTxt").textContent = sgText;
 
   // NSQIP
   $("sumNS").textContent = $("rk-serious").value ? dec("rk-serious") + "%" : "–";
 
+  // Contexto
+  const smoke = sel("smoke"), pref = sel("pref"), support = triVal("cx-support");
+
+  // Plano de otimização (pré-habilitação)
+  const stoma = ["ureterostomy", "conduit", "overlapHigh"].includes(sg.key) || sg.overlap || pref === "incont";
+  const plan = S.prehabPlan({
+    g8Vulnerable: g8.vulnerable, mnaStatus: mna.status, albuminLow: alb != null ? alb < 3.5 : null,
+    frail: cfs != null ? cfs >= 5 : null, lowMuscle: ps ? ps.low : null, lowGrip: lg,
+    anemia: an ? an.anemic : null, smoker: smoke === "current",
+    cardiac: cciSt.mi === true || cciSt.chf === true || triVal("cis-hf") === true,
+    immuneTox: treated && triVal("tx-immune") === true,
+    neuropathy: (treated && triVal("tx-neuro") === true) || triVal("cis-neur") === true,
+    stoma, supportLacking: support === false, preferenceUnknown: !pref,
+  });
+  if (toxNotRec) plan.push("toxicity");
+  const mdt = ["overlapHigh", "highRisk"].includes(sg.key) || sg.overlap || (histV && histV !== "pure") || ce.status === "borderline";
+  if (mdt) plan.push("mdt");
+  const planTxt = plan.map((k) => t("pl_" + k));
+
+  // Estado da avaliação
+  const complete = missing.length === 0;
+  setPill($("qStatus"), complete ? "ok" : "warn", complete ? t("statusComplete") : t("statusIncomplete", { n: missing.length }));
+  $("qMissing").textContent = complete ? "" : t("missingL") + ": " + missing.join("; ");
+
+  // Conclusão pré-operatória
+  const fnd = [];
+  if (g8.vulnerable) fnd.push(t("fG8"));
+  if (mna.status === "risk") fnd.push(t("fMnaRisk")); else if (mna.status === "malnourished") fnd.push(t("fMnaMal"));
+  if (ps && ps.low) fnd.push(t("fPmi"));
+  if (cfs >= 5) fnd.push(t("fCfs", { x: cfs }));
+  if (lg) fnd.push(t("fGrip"));
+  if (an && an.anemic) fnd.push(t("fAnemia", { x: fmt(hb, 1) }));
+  if (smoke === "current") fnd.push(t("fSmoke"));
+  const conc = [];
+  conc.push(fnd.length ? t("cWith", { x: joinList(fnd) }) : g8.vulnerable === false && mna.status === "normal" ? t("cNone") : "");
+  conc.push(t("cCis_" + ce.status, { x: cl ? fmt(cl, 0) : "–", w: cisWhy }));
+  if (treated) conc.push(t("cNeo", { x: optText("neo") }) + (toxNotRec ? " " + t("cToxNotRec") : ""));
+  conc.push(sg.key === "incomplete" ? t("cDiv_incomplete") : t("cDiv_" + (sg.key === "conduit" && sg.reason === "pending" ? "pending" : sg.key), { s: cb.score }) + (sg.overlap ? " " + t("cOverlap2") : ""));
+  if (plan.some((k) => ["geriatric", "nutrition", "multimodal", "physio"].includes(k))) conc.push(t("cPrehab"));
+  if (!complete) conc.push(t("cProvisional"));
+  const conclusion = conc.filter(Boolean).join(" ");
+
   // Resumo
-  const labelOf = (e) => e.parentElement.querySelector("[data-i18n]").textContent;
+  const yn = (v) => (v == null ? t("notAssessed").toLowerCase() : t(v ? "yes" : "no").toLowerCase());
+  const ctx = [
+    `${t("hbShort")} ${hb != null ? fmt(hb, 1) + " g/dL" + (an && an.anemic ? " (" + noParen(t("anemia")).toLowerCase() + ")" : "") : "–"}`,
+    `${t("smoke").toLowerCase()}: ${optText("smoke").toLowerCase()}`,
+    `${t("cxAbd").toLowerCase()}: ${yn(triVal("cx-abd"))}`,
+    `${t("cxRt").toLowerCase()}: ${yn(triVal("cx-rt"))}`,
+    `${t("cxSupportShort")}: ${yn(support)}`,
+    `${t("pref").toLowerCase()}: ${optText("pref").toLowerCase()}`,
+  ].join(" · ");
+  const neoLine = !neo ? t("notAssessed").toLowerCase() : !treated ? optText("neo") :
+    `${optText("neo")}${$("neolast").value ? ", " + t("neoLastShort") + " " + fmtDate($("neolast").value) + (neoAgo != null && neoAgo >= 0 ? " (" + t("daysAgo", { n: neoAgo }) + ")" : "") : ""} · ${t("toxShort")}: ${tox.length ? tox.join(", ").toLowerCase() : TRI.toxq.items.some(([id]) => triVal(id) == null) ? t("notAssessed").toLowerCase() : t("noneF")}${$("toxrec").value ? " (" + optText("toxrec").toLowerCase() + ")" : ""}`;
+  const labelsOf = (ids) => ids.map(triLabel).join("; ");
   const L = [
-    `CystoRisk · ${t("tagline")}`, "",
-    `${t("sumPatient")}: ${idTxt ? idTxt + " · " : ""}${age ?? "–"} ${t("years")}, ${t(female ? "female" : "male").toLowerCase()}, ${t("bmi")} ${b ? fmt(b, 1) : "–"} kg/m², ${$("ct").value}${cn ? "N+" : "N0"}`,
-    `${t("sumTumor")}: ${optText("hist")} · CIS ${t($("cis").value === "1" ? "yes" : "no").toLowerCase()} · ${optText("ureth").toLowerCase()} · ${t("hydro").toLowerCase()} ${optText("hydro").toLowerCase()} · LVI ${optText("lvi").toLowerCase()}`,
-    `ECOG ${ecog} · ASA ${asaR} · ${t("creatinine").replace(" (mg/dL)", "")} ${dec("cr")} mg/dL (${t("crcl").split(" ")[0]} ${cl ? fmt(cl, 0) : "–"} mL/min) · ${t("albumin").replace(" (g/dL)", "")} ${dec("alb")} g/dL`, "",
+    `CystoRisk · ${t("tagline")}`,
+    `${t("evalDate")}: ${fmtDate($("evaldate").value) || "–"} · CystoRisk v${S.APP_VERSION} (${fmtDate(S.APP_DATE)})`,
+    ...(complete ? [] : [`${t("incompleteHead")}: ${missing.join("; ")}`]),
+    "",
+    `${t("sumPatient")}: ${idTxt ? idTxt + " · " : ""}${age ?? "–"} ${t("years")}, ${sexV ? t(female ? "female" : "male").toLowerCase() : "–"}, ${t("bmi")} ${b ? fmt(b, 1) : "–"} kg/m², ${stage}`,
+    `${t("sumTumor")}: ${optText("hist")} · CIS ${optText("cis").toLowerCase()} · ${t("urethraShort")} ${optText("ureth").toLowerCase()} · ${t("hydro").toLowerCase()} ${optText("hydro").toLowerCase()} · LVI ${optText("lvi").toLowerCase()}`,
+    `ECOG ${ecog ?? "–"} · ASA ${asaR} · ${t("creatinine").replace(" (mg/dL)", "")} ${dec("cr")} mg/dL (${t("crcl").split(" ")[0]} ${clCG ? fmt(clCG, 0) : "–"} mL/min${clM != null ? "; " + t("measuredShort") + " " + fmt(clM, 0) : ""}) · ${t("albumin").replace(" (g/dL)", "")} ${dec("alb")} g/dL`,
+    `${t("sumContext")}: ${ctx}`,
+    `${t("sumNeo")}: ${neoLine}`, "",
     t("sumFrailty"),
-    `- G8: ${g8t}/17 (${t(g8.vulnerable ? "vulnerable" : "notVulnerable").toLowerCase()})`,
-    `- MNA-SF: ${mna.total}/14 (${mnaL.toLowerCase()})`,
-    `- Psoas (PMI L3): ${ps ? fmt(ps.pmi, 2) + " cm²/m² – " + pmiL.toLowerCase() : t("notMeasured")}`, "",
-    `${t("sumCis")}: ${ce.eligible ? t("eligible").toLowerCase() : t("ineligible").toLowerCase() + " (" + cisWhy + ")"}`, "",
+    `- G8: ${g8t}/17 (${noParen(g8Lbl).toLowerCase()})`,
+    `- MNA-SF: ${mnaT}/14 (${mnaL.toLowerCase()})`,
+    `- CFS: ${cfs ? cfs + "/9 (" + t("cfsB_" + cfsB).toLowerCase() + ")" : t("notAssessed").toLowerCase()}${grip != null ? " · " + t("gripShort") + " " + fmtN(grip) + " kg" + (lg != null ? " (" + t(lg ? "gripLow" : "gripOk").toLowerCase() + ")" : "") : ""}`,
+    `- Psoas (PMI L3): ${ps ? fmt(ps.pmi, 2) + " cm²/m² – " + pmiL.toLowerCase() : pmiL.toLowerCase()}${ctd ? " · " + t("ctShort") + " " + fmtDate(ctd) + (ctAgo != null && ctAgo >= 0 ? " (" + t("daysAgo", { n: ctAgo }) + ")" : "") : ""}`, "",
+    `${t("sumCis")}: ${lc1(cisLbl)}${ce.status === "ineligible" ? " (" + cisWhy + ")" : ce.status === "incomplete" ? " (" + t("missingL").toLowerCase() + ": " + cisMiss + ")" : ""}${ce.renal && ce.status !== "borderline" ? " · " + t("renalShort_" + ce.renal) : ""}${clM != null ? " · " + t("crUsingMeasured") : ""}`, "",
     t("sumDiv"),
-    `- CABEM ${cb.score}/6${cb.score ? " (" + Object.entries(cb.criteria).filter(([, v]) => v).map(([k]) => t(cbKeys[k])).join(", ") + ")" : ""} · AA-CCI ${cci.total}`,
-    `- ${t("contraTitle")}: ${abs.length ? abs.map(labelOf).join("; ") : t("none")}${rel.length ? " · " + t("relativeL") + ": " + rel.map(labelOf).join("; ") : ""}`,
-    `- ${t("nbTitle")}: ${reqOk ? t("reqsOk").toLowerCase() : t("reqsN", { n: reqN, t: req.length })}`,
+    `- CABEM ${cb.complete ? cb.score : cb.min + "–" + cb.max}/6${cb.min ? " (" + Object.entries(cb.criteria).filter(([, v]) => v).map(([k]) => t(cbKeys[k])).join(", ") + ")" : ""} · AA-CCI ${cci.complete ? cci.total : cci.min + "–" + cci.max}`,
+    `- ${t("contraTitle")}: ${absOn.length ? labelsOf(absOn) : absNA ? t("contraNA", { n: absNA }).toLowerCase() : t("none")}${relOn.length ? " · " + t("relativeL") + ": " + labelsOf(relOn) : ""}`,
+    `- ${t("nbTitle")}: ${reqMet ? t("reqsOk").toLowerCase() : reqMet === false ? t("reqsFail").toLowerCase() : t("reqsN", { n: reqN, t: reqIds.length })}`,
     `- ${t("divSuggested")}: ${sgLabel}`, "",
     `${t("sumRisk")} (ACS-NSQIP): ${t("rkSerious").replace(" (%)", "").toLowerCase()} ${dec("rk-serious")}%, ${t("rkAny").replace(" (%)", "").toLowerCase()} ${dec("rk-any")}%, ${t("rkDeath").replace(" (%)", "").toLowerCase()} ${dec("rk-death")}%, ${t("stay")} ${dec("rk-los")} ${t("days")}`,
     `${t("sumProg")} (ePrognosis – ${$("rk-epi").value || "–"}): ${t("mortality")} ${dec("rk-epr")}%`, "",
-    `${t("sources")}: Bellera 2012 (G8); Kaiser 2009 (MNA-SF); Hamaguchi 2016 (psoas); Galsky 2011; Korkes 2021 (CABEM); Charlson 1987/1994; EAU MIBC; ICUD-EAU 2012; AUA/ASCO/ASTRO/SUO 2020; NCCN.`,
+    `${t("sumConclusion")}: ${conclusion}`, "",
+    t("sumPlan"),
+    ...(planTxt.length ? planTxt.map((x) => "- " + x) : ["- " + t("planNone")]),
+    t("planNote"), "",
+    `${t("sources")}: Bellera 2012 (G8); Kaiser 2009 (MNA-SF); Rockwood 2005 (CFS); Cruz-Jentoft 2019 (EWGSOP2); Hamaguchi 2016 (psoas); Galsky 2011; Korkes 2021 (CABEM); Charlson 1987/1994; WHO (Hb); EAU MIBC 2026; ICUD-EAU 2012; AUA/ASCO/SUO 2024; NCCN.`,
     t("disclaimer"),
   ];
   $("sumTxt").textContent = L.join("\n");
-  renderSummaryDoc(L);
+  renderSummaryDoc(L, complete);
 }
 
 // Versão formatada do resumo (texto justificado, títulos em negrito). A cópia continua em texto simples.
-function renderSummaryDoc(lines) {
+function renderSummaryDoc(lines, complete) {
   const doc = $("sumDoc"); doc.innerHTML = "";
   let list = null;
   const add = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; doc.append(e); return e; };
@@ -221,26 +387,32 @@ function renderSummaryDoc(lines) {
   };
   lines.forEach((line, i) => {
     if (i === 0) { add("p", "sdtitle").textContent = line; return; }
+    if (i === 1) { add("p", "sdmeta").textContent = line; return; }
+    if (i === 2 && !complete) { labelled(add("p", "sdwarn"), line); return; }
     if (!line) { list = null; return; }
     if (line.startsWith("- ")) { if (!list) list = add("ul"); const li = document.createElement("li"); labelled(li, line.slice(2), true); list.append(li); return; }
     list = null;
     if (line === line.toUpperCase() && !line.includes(":")) { add("p", "sdhead").textContent = line; return; }
-    labelled(add("p", i >= lines.length - 2 ? "sdfoot" : ""), line);
+    labelled(add("p", i >= lines.length - 2 ? "sdfoot" : line.startsWith(t("sumConclusion")) ? "sdconc" : ""), line);
   });
 }
 
 // ---------- Eventos ----------
 document.addEventListener("input", (e) => { if (e.target.id !== "lang") update(); });
 document.addEventListener("change", (e) => { if (e.target.id !== "lang") update(); });
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-fill]"); if (!f) return;
+  f.dataset.fill.split(" ").forEach(fillAbsent); update();
+});
 document.querySelectorAll('[role="tab"]').forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll('[role="tab"]').forEach((x) => { x.setAttribute("aria-selected", x === b); $(x.dataset.p).hidden = x !== b; });
 }));
 $("copyBtn").addEventListener("click", () => {
-  const sel = () => { const r = document.createRange(); r.selectNodeContents($("sumDoc")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("copyMsg").textContent = t("selected"); };
-  try { navigator.clipboard.writeText($("sumTxt").textContent).then(() => { $("copyMsg").textContent = t("copied"); }, sel); } catch (e) { sel(); }
+  const selAll = () => { const r = document.createRange(); r.selectNodeContents($("sumDoc")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("copyMsg").textContent = t("selected"); };
+  try { navigator.clipboard.writeText($("sumTxt").textContent).then(() => { $("copyMsg").textContent = t("copied"); }, selAll); } catch (e) { selAll(); }
 });
 $("printBtn").addEventListener("click", () => { update(); window.print(); });
-$("resetBtn").addEventListener("click", () => loadPatient({ ecog: "0", asa: "1", ct: "cT2", cn: "0", hist: "pure", cis: "0", ureth: "0", hydro: "0", lvi: "na", "mna-d": "2" }));
+$("resetBtn").addEventListener("click", () => loadPatient({}));
 const langSel = $("lang");
 for (const [k, v] of Object.entries(LANGS)) langSel.add(new Option(v, k));
 langSel.addEventListener("change", () => applyLang(langSel.value));

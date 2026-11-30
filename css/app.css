@@ -14,6 +14,7 @@
   --bg:#0f1619; --surface:#172126; --fg:#e4ecef; --muted:#97a8b1; --line:#2a383f;
   --accent:#4fb8c0; --accent-soft:#16343a;
   --ok:#5cc98a; --ok-soft:#173226; --warn:#e9a35a; --warn-soft:#3a2a17; --bad:#f07a82; --bad-soft:#3d1c20; color-scheme:dark}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
 .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
@@ -76,3 +77,24 @@ button.ghostbtn{background:none;color:var(--accent);border:1px solid var(--accen
 .sumdoc .sdhead{font-weight:600;letter-spacing:.04em;margin-top:6px;text-align:left}
 .sumdoc .sdfoot{font-size:.82rem;color:var(--muted)}
 .sumdoc b{font-weight:600}
+/* v0.2 – itens de três estados, esquema L3, relatório */
+.trilist{display:flex;flex-direction:column;gap:4px}
+.tri{display:grid;grid-template-columns:1fr minmax(120px,auto);gap:8px;align-items:center;padding:3px 0;border-bottom:1px dashed var(--line)}
+.tri label{font-weight:400}
+.tri .pts{color:var(--muted)}
+.tri select{font-size:.88rem;padding:4px 6px}
+.tri select:has(option[value=""]:checked){border-color:var(--warn);color:var(--muted)}
+.tri select:disabled{opacity:.7}
+.l3fig{margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.l3fig svg{max-width:100%;height:auto}
+.l3body{fill:var(--bg);stroke:var(--line);stroke-width:2}
+.l3bone{fill:var(--line);stroke:var(--muted);stroke-width:1}
+.l3line{stroke:var(--muted);stroke-width:2;fill:none}
+.l3psoas{fill:var(--warn-soft);stroke:var(--warn);stroke-width:2}
+.l3txt{font:600 12px var(--sans);fill:var(--fg)}
+.l3fig figcaption{max-width:32ch}
+.sumdoc .sdmeta{font-size:.82rem;color:var(--muted);text-align:left}
+.sumdoc .sdwarn{background:var(--warn-soft);color:var(--fg);border-left:3px solid var(--warn);padding:6px 10px;border-radius:4px;text-align:left}
+.sumdoc .sdconc{background:var(--accent-soft);padding:8px 10px;border-radius:4px}
+@media (max-width:480px){.tri{grid-template-columns:1fr}}
+@media print{.sumdoc .sdwarn,.sumdoc .sdconc{background:#fff;border:1px solid #999;color:#000}#p-sum .row{display:none!important}}
