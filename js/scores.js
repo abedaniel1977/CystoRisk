@@ -6,7 +6,7 @@
 export const APP_VERSION = "0.2.0";
 export const APP_DATE = "2026-11-30";
 
-const known = (v) => v !== null && v !== undefined && !(typeof v === "number" && Number.isNaN(v));
+const known = Number.isFinite;
 /** Normaliza um item de três estados: true, false ou null (não avaliado). */
 export const tri = (v) => (v === true ? true : v === false ? false : null);
 
@@ -22,13 +22,20 @@ export function cockcroftGault({ age, weightKg, creatinine, female }) {
   return ((140 - age) * weightKg) / (72 * creatinine) * (female ? 0.85 : 1);
 }
 
-/** Idade em anos completos a partir da data de nascimento ("AAAA-MM-DD"). Retorna null se inválida ou futura. */
-export function ageFromBirthDate(birth, today = new Date()) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birth || "");
+function calendarDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
   if (!m) return null;
   const y = +m[1], mo = +m[2], d = +m[3];
   const dt = new Date(y, mo - 1, d);
   if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return [y, mo, d];
+}
+
+/** Idade em anos completos a partir da data de nascimento ("AAAA-MM-DD"). Retorna null se inválida ou futura. */
+export function ageFromBirthDate(birth, today = new Date()) {
+  const date = calendarDate(birth);
+  if (!date) return null;
+  const [y, mo, d] = date;
   let age = today.getFullYear() - y;
   if (today.getMonth() < mo - 1 || (today.getMonth() === mo - 1 && today.getDate() < d)) age--;
   return age >= 0 && age <= 130 ? age : null;
@@ -36,9 +43,10 @@ export function ageFromBirthDate(birth, today = new Date()) {
 
 /** Dias entre uma data "AAAA-MM-DD" e hoje (positivo = no passado). */
 export function daysSince(iso, today = new Date()) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
-  if (!m) return null;
-  const a = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  const date = calendarDate(iso);
+  if (!date) return null;
+  const [y, mo, d] = date;
+  const a = Date.UTC(y, mo - 1, d);
   const b = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((b - a) / 86400000);
 }
@@ -48,7 +56,7 @@ function boundedSum(items, maxes) {
   let min = 0, max = 0; const missing = [];
   for (const [k, top] of Object.entries(maxes)) {
     const v = items[k];
-    if (known(v)) { min += v; max += v; } else { max += top; missing.push(k); }
+    if (known(v) && v >= 0 && v <= top) { min += v; max += v; } else { max += top; missing.push(k); }
   }
   return { min, max, missing, complete: missing.length === 0 };
 }
@@ -143,7 +151,7 @@ export function ageAdjustedCharlson(age, status) {
 }
 
 /** Elegibilidade para cisplatina. Galsky MD et al. J Clin Oncol 2011;29:2432–8 (consenso para doença metastática).
- *  Função renal em três faixas: ≥ 60 favorável; 40–59 zona cinzenta (considerar ClCr medido e avaliação
+ *  Função renal em três faixas: ≥ 60 favorável; 40 ≤ ClCr < 60 zona cinzenta (considerar ClCr medido e avaliação
  *  individualizada); < 40 limitação renal importante. */
 export function renalZone(crcl) { return !known(crcl) ? null : crcl >= 60 ? "ok" : crcl >= 40 ? "grey" : "low"; }
 export function cisplatinEligibility({ ecog, crcl, hearingLoss, neuropathy, heartFailure }) {

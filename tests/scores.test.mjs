@@ -144,3 +144,19 @@ test("Idade a partir da data de nascimento", () => {
   assert.equal(S.ageFromBirthDate("", ref), null);
   assert.equal(S.daysSince("2026-11-20", ref), 6);
 });
+
+test("Dias desde a data: rejeita dias inexistentes e preserva datas futuras", () => {
+  const ref = new Date(2026, 2, 4);
+  assert.equal(S.daysSince("2026-02-30", ref), null);
+  assert.equal(S.daysSince("2026-03-05", ref), -1);
+  assert.equal(S.daysSince("2024-02-29", new Date(2024, 2, 1)), 1);
+});
+
+test("itens inválidos não produzem pontuações fora dos limites", () => {
+  const result = S.g8({ A: 99, B: "2", C: Infinity, H: -1, P: 0.5 });
+  assert.deepEqual(result.missing, ["A", "B", "C", "E", "F", "H", "ageItem"]);
+  assert.equal(result.min, 0.5);
+  assert.equal(result.max, 15.5);
+  assert.equal(S.renalZone(Infinity), null);
+  assert.equal(S.renalZone("60"), null);
+});

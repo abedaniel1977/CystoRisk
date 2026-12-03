@@ -39,7 +39,7 @@
     <div class="q"><label for="lang" class="lbl">Idioma · Language</label><select id="lang"></select></div>
   </header>
 
-  <div class="quick" aria-live="polite">
+  <div class="quick">
     <div class="rec"><span class="lbl" data-i18n="quick"></span><span class="note" id="qPt"></span></div>
     <div class="summary">
       <div class="tile"><span class="k">G8</span><span class="v" id="sumG8">–</span><span class="pill na" id="sumG8p">–</span></div>
@@ -49,22 +49,22 @@
       <div class="tile"><span class="k" data-i18n="nsqipTile"></span><span class="v" id="sumNS">–</span><span class="pill na" data-i18n="informed"></span></div>
     </div>
     <div class="rec"><span class="lbl" data-i18n="divSuggested"></span><span class="pill na" id="qRec">–</span></div>
-    <div class="rec"><span class="pill na" id="qStatus">–</span><span class="note" id="qMissing"></span></div>
+    <div class="rec"><span class="pill na" id="qStatus" aria-live="polite">–</span><span class="note" id="qMissing"></span></div>
   </div>
 
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-p="p-pt" data-i18n="tabPatient"></button>
-    <button role="tab" aria-selected="false" data-p="p-fr" data-i18n="tabFrailty"></button>
-    <button role="tab" aria-selected="false" data-p="p-cis" data-i18n="tabOnc"></button>
-    <button role="tab" aria-selected="false" data-p="p-dv" data-i18n="tabDiv"></button>
-    <button role="tab" aria-selected="false" data-p="p-risk" data-i18n="tabRisk"></button>
-    <button role="tab" aria-selected="false" data-p="p-sum" data-i18n="tabSummary"></button>
+    <button id="tab-p-pt" role="tab" aria-selected="true" aria-controls="p-pt" tabindex="0" data-i18n="tabPatient"></button>
+    <button id="tab-p-fr" role="tab" aria-selected="false" aria-controls="p-fr" tabindex="-1" data-i18n="tabFrailty"></button>
+    <button id="tab-p-cis" role="tab" aria-selected="false" aria-controls="p-cis" tabindex="-1" data-i18n="tabOnc"></button>
+    <button id="tab-p-dv" role="tab" aria-selected="false" aria-controls="p-dv" tabindex="-1" data-i18n="tabDiv"></button>
+    <button id="tab-p-risk" role="tab" aria-selected="false" aria-controls="p-risk" tabindex="-1" data-i18n="tabRisk"></button>
+    <button id="tab-p-sum" role="tab" aria-selected="false" aria-controls="p-sum" tabindex="-1" data-i18n="tabSummary"></button>
   </div>
 
   <!-- PACIENTE -->
-  <section class="panel" id="p-pt" role="tabpanel">
+  <section class="panel" id="p-pt" role="tabpanel" aria-labelledby="tab-p-pt">
     <h2 data-i18n="patientTitle"></h2>
-    <p class="note"><span data-i18n="patientNote"></span> <span data-i18n="example"></span> <button class="link" id="resetBtn" type="button" data-i18n="reset"></button></p>
+    <p class="note"><span data-i18n="patientNote"></span> <span id="exampleNote" data-i18n="example"></span> <button class="link" id="resetBtn" type="button" data-i18n="reset"></button></p>
     <h3 data-i18n="idTitle"></h3>
     <p class="note" data-i18n="idNote"></p>
     <div class="row">
@@ -80,7 +80,7 @@
       <div class="q"><label for="wt" data-i18n="weight"></label><input id="wt" type="number" step="0.5"></div>
       <div class="q"><label for="ht" data-i18n="height"></label><input id="ht" type="number" step="0.01" min="1" max="2.3"></div>
       <div class="q"><label for="cr" data-i18n="creatinine"></label><input id="cr" type="number" step="0.01"></div>
-      <div class="q"><label for="alb" data-i18n="albumin"></label><input id="alb" type="number" step="0.1"></div>
+      <div class="q"><label for="alb" data-i18n="albumin"></label><input id="alb" type="number" min="0" step="0.1"></div>
       <div class="q"><label for="hb" data-i18n="hb"></label><input id="hb" type="number" step="0.1"></div>
       <div class="q"><label for="ecog" data-i18n="ecog"></label><select id="ecog"><option value="">–</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
       <div class="q"><label for="asa" data-i18n="asa"></label><select id="asa"><option value="">–</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option></select></div>
@@ -112,7 +112,7 @@
   </section>
 
   <!-- FRAGILIDADE -->
-  <section class="panel" id="p-fr" role="tabpanel" hidden>
+  <section class="panel" id="p-fr" role="tabpanel" aria-labelledby="tab-p-fr" hidden>
     <h2 data-i18n="frailtyTitle"></h2>
     <h3 data-i18n="g8Title"></h3>
     <p class="note" data-i18n="g8Note"></p>
@@ -163,7 +163,7 @@
   </section>
 
   <!-- CISPLATINA -->
-  <section class="panel" id="p-cis" role="tabpanel" hidden>
+  <section class="panel" id="p-cis" role="tabpanel" aria-labelledby="tab-p-cis" hidden>
     <h2 data-i18n="cisTitle"></h2>
     <p class="note" data-i18n="cisNote"></p>
     <div class="row">
@@ -194,7 +194,7 @@
   </section>
 
   <!-- DERIVAÇÃO -->
-  <section class="panel" id="p-dv" role="tabpanel" hidden>
+  <section class="panel" id="p-dv" role="tabpanel" aria-labelledby="tab-p-dv" hidden>
     <h2 data-i18n="divTitle"></h2>
     <h3 data-i18n="cabemTitle"></h3>
     <p class="note" data-i18n="cabemNote"></p>
@@ -229,32 +229,32 @@
   </section>
 
   <!-- RISCO -->
-  <section class="panel" id="p-risk" role="tabpanel" hidden>
+  <section class="panel" id="p-risk" role="tabpanel" aria-labelledby="tab-p-risk" hidden>
     <h2 data-i18n="riskTitle"></h2>
     <p class="note" data-i18n="riskNote"></p>
     <p class="note"><a href="https://riskcalculator.facs.org/RiskCalculator/" target="_blank" rel="noopener" data-i18n="openNsqip"></a> · <span data-i18n="cptHint"></span></p>
     <div class="row">
-      <div class="q"><label for="rk-serious" data-i18n="rkSerious"></label><input id="rk-serious" type="number" step="0.1"></div>
-      <div class="q"><label for="rk-any" data-i18n="rkAny"></label><input id="rk-any" type="number" step="0.1"></div>
-      <div class="q"><label for="rk-death" data-i18n="rkDeath"></label><input id="rk-death" type="number" step="0.1"></div>
-      <div class="q"><label for="rk-los" data-i18n="rkLos"></label><input id="rk-los" type="number" step="0.5"></div>
+      <div class="q"><label for="rk-serious" data-i18n="rkSerious"></label><input id="rk-serious" type="number" min="0" max="100" step="0.1"></div>
+      <div class="q"><label for="rk-any" data-i18n="rkAny"></label><input id="rk-any" type="number" min="0" max="100" step="0.1"></div>
+      <div class="q"><label for="rk-death" data-i18n="rkDeath"></label><input id="rk-death" type="number" min="0" max="100" step="0.1"></div>
+      <div class="q"><label for="rk-los" data-i18n="rkLos"></label><input id="rk-los" type="number" min="0" step="0.5"></div>
     </div>
     <p class="note"><a href="https://eprognosis.ucsf.edu" target="_blank" rel="noopener" data-i18n="openEprog"></a> · <span data-i18n="eprogHint"></span></p>
     <div class="row">
       <div class="q"><label for="rk-epi" data-i18n="rkIndex"></label><input id="rk-epi" type="text"></div>
-      <div class="q"><label for="rk-epr" data-i18n="rkMort"></label><input id="rk-epr" type="number" step="1"></div>
+      <div class="q"><label for="rk-epr" data-i18n="rkMort"></label><input id="rk-epr" type="number" min="0" max="100" step="1"></div>
     </div>
   </section>
 
   <!-- RESUMO -->
-  <section class="panel" id="p-sum" role="tabpanel" hidden>
+  <section class="panel" id="p-sum" role="tabpanel" aria-labelledby="tab-p-sum" hidden>
     <h2 data-i18n="sumTitle"></h2>
     <p class="note" data-i18n="sumNote"></p>
     <div class="row">
       <div class="q"><label for="evaldate" data-i18n="evalDate"></label><input id="evaldate" type="date"></div>
     </div>
     <div class="sumdoc" id="sumDoc"></div>
-    <pre class="sum" id="sumTxt" hidden></pre>
+    <pre id="sumTxt" hidden></pre>
     <div class="btns"><button class="btn" id="copyBtn" type="button" data-i18n="copy"></button><button class="btn ghostbtn" id="printBtn" type="button" data-i18n="print"></button></div>
     <span class="note" id="copyMsg" aria-live="polite"></span>
   </section>
