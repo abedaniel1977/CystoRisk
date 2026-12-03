@@ -11,7 +11,7 @@ Apoio à decisão pré-operatória na cistectomia radical, para urologistas e on
 |---|---|---|
 | Patient | Name and date of birth (optional; age is then calculated), age, sex, weight, height, creatinine, albumin, haemoglobin (WHO anaemia), ECOG, ASA, cT/cN, histology, CIS, prostatic urethra/bladder neck, hydronephrosis, LVI; smoking, prior abdominal surgery, prior pelvic RT, family support, patient preference. BMI and Cockcroft-Gault CrCl are calculated. | Cockcroft & Gault, *Nephron* 1976 |
 | Frailty | G8 (≤ 14 vulnerable), MNA-SF, Clinical Frailty Scale, grip strength, psoas muscle index at L3 (both sides required, CT date) | Bellera, *Ann Oncol* 2012 · Kaiser, *J Nutr Health Aging* 2009 · Rockwood, *CMAJ* 2005 · Cruz-Jentoft (EWGSOP2), *Age Ageing* 2019 · Hamaguchi, *Nutrition* 2016 |
-| Cisplatin and neoadjuvant | Galsky criteria (ECOG ≥ 2, CrCl < 60, hearing loss ≥ 2, neuropathy ≥ 2, NYHA ≥ III), renal grey zone 40–59 mL/min, optional measured CrCl; preoperative systemic treatment, last dose and toxicities | Galsky, *J Clin Oncol* 2011 · EAU · AUA/ASCO/ASTRO/SUO |
+| Cisplatin and neoadjuvant | Galsky criteria (ECOG ≥ 2, CrCl < 60, hearing loss ≥ 2, neuropathy ≥ 2, NYHA ≥ III), renal grey zone from 40 to less than 60 mL/min, optional measured CrCl; preoperative systemic treatment, last dose and toxicities | Galsky, *J Clin Oncol* 2011 · EAU · AUA/ASCO/ASTRO/SUO |
 | Urinary diversion | CABEM score (overlap bands at 2 and 4) with hierarchical age-adjusted Charlson (current bladder cancer not counted), contraindications to continent diversion, neobladder requirements, combined suggestion | Korkes, *JCO Glob Oncol* 2021 · Charlson 1987/1994 · EAU · Hautmann (ICUD-EAU), *Eur Urol* 2013 · NCCN |
 | Surgical risk | Links to ACS-NSQIP and ePrognosis; results are entered by hand (their models are not public) | riskcalculator.facs.org · eprognosis.ucsf.edu |
 | Summary | One-page text for the medical record or the tumour board: version and assessment date, objective preoperative conclusion and an optimisation (prehabilitation) plan | |
@@ -32,9 +32,13 @@ npm start        # serves on http://localhost:8000
 npm test         # unit tests for every score and for the translations
 ```
 
+If Python is installed as `python` rather than `python3` (common on Windows), run `python -m http.server 8000`.
+
 ## Publish
 
 Enable **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root). The app is then installable on phones from the browser ("Add to Home screen") and works offline after the first visit.
+
+When publishing changes to app files, increment the cache version in `sw.js` in the same release. An installed update takes over after the tabs using the previous version are closed.
 
 ## Structure
 

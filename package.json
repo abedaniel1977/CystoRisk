@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Preoperative decision support for radical cystectomy.",
   "scripts": {
-    "test": "node --test tests/scores.test.mjs tests/i18n.test.mjs",
+    "test": "node --test",
     "start": "python3 -m http.server 8000"
   }
 }

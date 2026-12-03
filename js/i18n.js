@@ -3,8 +3,13 @@
 
 export const LANGS = { pt: "Português", en: "English", es: "Español" };
 
+const CLCR_GREY_RANGE = "40 ≤ ClCr < 60";
+const CRCL_GREY_RANGE = "40 ≤ CrCl < 60";
+
 export const STRINGS = {
   pt: {
+    renalGreyRange: CLCR_GREY_RANGE,
+    invalidValue: "Valor inválido",
     tagline: "Apoio à decisão na cistectomia radical",
     slogan: "Avalie o risco. Personalize a cirurgia. Otimize os resultados.",
         example: "Exemplo preenchido com um paciente fictício.",
@@ -50,7 +55,6 @@ export const STRINGS = {
     psoasTitle: "Psoas na TC (L3)",
         psoasR: "Psoas direito (cm²)", psoasL: "Psoas esquerdo (cm²)", cutoff: "Ponto de corte", cutoffHam: "Hamaguchi 2016 · H < 6,36 / M < 3,92", cutoffCustom: "Personalizado",
     cutM: "Corte homens (cm²/m²)", cutF: "Corte mulheres (cm²/m²)",
-    fillIn: "Preencha",
     // cisplatina
     cisTitle: "Elegibilidade para cisplatina (neoadjuvância)",
         cisHearing: "Perda auditiva grau ≥ 2 (CTCAE)", cisNeuro: "Neuropatia periférica grau ≥ 2 (CTCAE)", cisHf: "Insuficiência cardíaca NYHA ≥ III",
@@ -112,9 +116,9 @@ export const STRINGS = {
     ctShort: "TC de", psoasBoth: "Informe os dois psoas", pmiLow: "Baixa massa muscular do psoas (< {x})",
     pmiOk: "Massa do psoas adequada (≥ {x})", cisNote: "ECOG e ClCr vêm dos dados do paciente. Os critérios de Galsky foram propostos na doença metastática; aqui são usados como referência para a neoadjuvância.", crMeasured: "ClCr medido (urina de 24 h, mL/min), se disponível",
     crUsingMeasured: "Usando o ClCr medido.", measuredShort: "medido", galskyCtx: "consenso para doença metastática",
-    renal_ok: "Função renal: ClCr ≥ 60 mL/min, critério renal favorável à cisplatina.", renal_grey: "Função renal em zona cinzenta (ClCr 40–59 mL/min): considerar o clearance medido e avaliação individualizada com a oncologia clínica.", renal_low: "ClCr < 40 mL/min: limitação renal importante ao uso de cisplatina.",
-    renalShort_ok: "ClCr ≥ 60", renalShort_grey: "zona cinzenta renal (ClCr 40–59)", renalShort_low: "ClCr < 40",
-    cis_eligible: "Elegível", cis_borderline: "Zona cinzenta (ClCr 40–59)", cis_ineligible: "Inelegível",
+    renal_ok: "Função renal: ClCr ≥ 60 mL/min, critério renal favorável à cisplatina.", renal_grey: `Função renal em zona cinzenta (${CLCR_GREY_RANGE} mL/min): considerar o clearance medido e avaliação individualizada com a oncologia clínica.`, renal_low: "ClCr < 40 mL/min: limitação renal importante ao uso de cisplatina.",
+    renalShort_ok: "ClCr ≥ 60", renalShort_grey: `zona cinzenta renal (${CLCR_GREY_RANGE})`, renalShort_low: "ClCr < 40",
+    cis_eligible: "Elegível", cis_borderline: `Zona cinzenta (${CLCR_GREY_RANGE})`, cis_ineligible: "Inelegível",
     cis_incomplete: "Avaliação incompleta", neoTitle: "Tratamento sistêmico pré-operatório", neoNote: "Registro para o planejamento da cirurgia (não é prescrição). Informe o esquema, a última dose e as toxicidades relevantes.",
     neo: "Tratamento pré-operatório", neoUpfront: "Cistectomia upfront (sem neoadjuvância)", neoGc: "Gemcitabina + cisplatina",
     neoMvac: "dd-MVAC", neoGcd: "Gemcitabina + cisplatina + durvalumabe", neoEvp: "Enfortumabe vedotina + pembrolizumabe",
@@ -134,7 +138,7 @@ export const STRINGS = {
     contraNone: "Nenhuma contraindicação absoluta", contraNA: "{n} não avaliada(s)", contraMissing: "Contraindicações à derivação continente ({n} não avaliadas)",
     noteRtLink: "Radioterapia pélvica prévia registrada no contexto: avaliar a contraindicação relativa acima.", noteAbd: "Cirurgia abdominal prévia: considerar aderências e o segmento intestinal disponível.", reqsN: "{n} de {t} confirmados",
     reqsFail: "Requisito não atendido", s_incomplete: "Avaliação incompleta", s_highRisk: "Risco elevado: considerar alternativas (CABEM 5–6)",
-    s_overlapHigh: "Ureterostomia ou alternativas (CABEM 4)", s_ureterostomy: "Ureterostomia cutânea", s_conduit: "Conduto ileal",
+    s_overlapHigh: "Ureterostomia ou alternativas (CABEM 4)", s_ureterostomy: "Ureterostomia cutânea", s_conduit: "Conduto ileal", s_pending: "Derivação intestinal: tipo a definir",
     s_neobladder: "Neobexiga ortotópica", orUreterostomy: "ou ureterostomia (CABEM 2)", tIncomplete: "CABEM ainda não calculável: faltam {x}. Pontuação possível {a}–{b}.",
     t_highRisk: "CABEM {s}: risco elevado. Considerar estratégias alternativas de tratamento (preservação vesical, terapia trimodal) ou individualização da abordagem cirúrgica após discussão multidisciplinar.", t_overlapHigh: "CABEM 4: zona de sobreposição entre cistectomia com ureterostomia cutânea e alternativas de preservação vesical. Individualizar após discussão multidisciplinar.", t_ureterostomy: "CABEM {s}: cistectomia sem uso de intestino, para reduzir tempo cirúrgico e morbidade.",
     t_neobladder: "CABEM {s}, sem contraindicação absoluta e requisitos confirmados. Conduto ileal continua sendo opção conforme preferência do paciente.", tConduit_absolute: "CABEM {s}, com contraindicação absoluta à derivação continente.", tConduit_urethra: "CABEM {s}. Tumor invasivo na uretra ou margem uretral: neobexiga contraindicada. Considere conduto ileal ou reservatório cateterizável.",
@@ -158,10 +162,12 @@ export const STRINGS = {
     sumNeo: "TRATAMENTO PRÉ-OPERATÓRIO", sumConclusion: "CONCLUSÃO PRÉ-OPERATÓRIA", sumPlan: "PLANO DE OTIMIZAÇÃO",
     planNone: "Nenhuma intervenção sugerida pelos dados informados", planNote: "A pré-habilitação deve ser individualizada e não provocar atraso oncológico injustificado.",
     headM: "Paciente masculino, {a} anos — {s}", headF: "Paciente feminina, {a} anos — {s}", headX: "Paciente, {a} anos — {s}", cardG8Bad: "Vulnerabilidade", cardPmiLow: "Baixa massa muscular", cardPmiOk: "Massa muscular adequada", cardCb_intestinal: "Derivação intestinal", cardCb_overlapLow: "Individualizar derivação", cardCb_ureterostomy: "Individualizar derivação", cardCb_overlapHigh: "Discussão multidisciplinar", cardCb_highRisk: "Considerar alternativas", sumDetails: "DADOS DA AVALIAÇÃO", reportFoot: "Instrumento de apoio à decisão clínica. A decisão final é individualizada pela equipe assistencial.",
-    sources: "Fontes", references: "Referências",
+    sources: "Fontes",
   },
 
   en: {
+    renalGreyRange: CRCL_GREY_RANGE,
+    invalidValue: "Invalid value",
     tagline: "Radical Cystectomy Decision Support",
     slogan: "Assess risk. Personalize surgery. Optimize outcomes.",
         example: "Pre-filled with a fictitious example patient.",
@@ -204,7 +210,6 @@ export const STRINGS = {
     psoasTitle: "Psoas on CT (L3)",
         psoasR: "Right psoas (cm²)", psoasL: "Left psoas (cm²)", cutoff: "Cut-off", cutoffHam: "Hamaguchi 2016 · M < 6.36 / F < 3.92", cutoffCustom: "Custom",
     cutM: "Male cut-off (cm²/m²)", cutF: "Female cut-off (cm²/m²)",
-    fillIn: "Fill in",
     cisTitle: "Cisplatin eligibility (neoadjuvant)",
         cisHearing: "Hearing loss grade ≥ 2 (CTCAE)", cisNeuro: "Peripheral neuropathy grade ≥ 2 (CTCAE)", cisHf: "Heart failure NYHA ≥ III",
     critEcog: "ECOG ≥ 2", critCrcl: "CrCl < 60", critHearing: "Hearing loss ≥ 2", critNeuro: "Neuropathy ≥ 2", critHf: "NYHA ≥ III",
@@ -262,9 +267,9 @@ export const STRINGS = {
     ctShort: "CT of", psoasBoth: "Enter both psoas", pmiLow: "Low psoas muscle mass (< {x})",
     pmiOk: "Adequate psoas mass (≥ {x})", cisNote: "ECOG and CrCl come from the patient data. The Galsky criteria were proposed for metastatic disease; here they are used as a reference for neoadjuvant treatment.", crMeasured: "Measured CrCl (24-h urine, mL/min), if available",
     crUsingMeasured: "Using the measured CrCl.", measuredShort: "measured", galskyCtx: "consensus for metastatic disease",
-    renal_ok: "Renal function: CrCl ≥ 60 mL/min, favourable renal criterion for cisplatin.", renal_grey: "Renal function in the grey zone (CrCl 40–59 mL/min): consider measured clearance and an individualised assessment with medical oncology.", renal_low: "CrCl < 40 mL/min: major renal limitation to cisplatin.",
-    renalShort_ok: "CrCl ≥ 60", renalShort_grey: "renal grey zone (CrCl 40–59)", renalShort_low: "CrCl < 40",
-    cis_eligible: "Eligible", cis_borderline: "Grey zone (CrCl 40–59)", cis_ineligible: "Ineligible",
+    renal_ok: "Renal function: CrCl ≥ 60 mL/min, favourable renal criterion for cisplatin.", renal_grey: `Renal function in the grey zone (${CRCL_GREY_RANGE} mL/min): consider measured clearance and an individualised assessment with medical oncology.`, renal_low: "CrCl < 40 mL/min: major renal limitation to cisplatin.",
+    renalShort_ok: "CrCl ≥ 60", renalShort_grey: `renal grey zone (${CRCL_GREY_RANGE})`, renalShort_low: "CrCl < 40",
+    cis_eligible: "Eligible", cis_borderline: `Grey zone (${CRCL_GREY_RANGE})`, cis_ineligible: "Ineligible",
     cis_incomplete: "Incomplete assessment", neoTitle: "Preoperative systemic treatment", neoNote: "Recorded for surgical planning (not a prescription). Enter the regimen, the last dose and relevant toxicities.",
     neo: "Preoperative treatment", neoUpfront: "Upfront cystectomy (no neoadjuvant)", neoGc: "Gemcitabine + cisplatin",
     neoMvac: "dd-MVAC", neoGcd: "Gemcitabine + cisplatin + durvalumab", neoEvp: "Enfortumab vedotin + pembrolizumab",
@@ -284,7 +289,7 @@ export const STRINGS = {
     contraNone: "No absolute contraindication", contraNA: "{n} not assessed", contraMissing: "Contraindications to continent diversion ({n} not assessed)",
     noteRtLink: "Prior pelvic radiotherapy recorded in the context: assess the relative contraindication above.", noteAbd: "Prior abdominal surgery: consider adhesions and the bowel segment available.", reqsN: "{n} of {t} confirmed",
     reqsFail: "Requirement not met", s_incomplete: "Incomplete assessment", s_highRisk: "High risk: consider alternatives (CABEM 5–6)",
-    s_overlapHigh: "Ureterostomy or alternatives (CABEM 4)", s_ureterostomy: "Cutaneous ureterostomy", s_conduit: "Ileal conduit",
+    s_overlapHigh: "Ureterostomy or alternatives (CABEM 4)", s_ureterostomy: "Cutaneous ureterostomy", s_conduit: "Ileal conduit", s_pending: "Bowel diversion: type pending",
     s_neobladder: "Orthotopic neobladder", orUreterostomy: "or ureterostomy (CABEM 2)", tIncomplete: "CABEM cannot be calculated yet: missing {x}. Possible score {a}–{b}.",
     t_highRisk: "CABEM {s}: high risk. Consider alternative treatment strategies (bladder preservation, trimodal therapy) or an individualised surgical approach after multidisciplinary discussion.", t_overlapHigh: "CABEM 4: overlap zone between cystectomy with cutaneous ureterostomy and bladder-preserving alternatives. Individualise after multidisciplinary discussion.", t_ureterostomy: "CABEM {s}: cystectomy without bowel, to reduce operative time and morbidity.",
     t_neobladder: "CABEM {s}, no absolute contraindication and requirements confirmed. Ileal conduit remains an option according to patient preference.", tConduit_absolute: "CABEM {s}, with an absolute contraindication to continent diversion.", tConduit_urethra: "CABEM {s}. Invasive tumour in the urethra or at the urethral margin: neobladder contraindicated. Consider ileal conduit or a catheterisable pouch.",
@@ -308,10 +313,12 @@ export const STRINGS = {
     sumNeo: "PREOPERATIVE TREATMENT", sumConclusion: "PREOPERATIVE CONCLUSION", sumPlan: "OPTIMISATION PLAN",
     planNone: "No intervention suggested by the data entered", planNote: "Prehabilitation should be individualised and must not cause unjustified oncological delay.",
     headM: "Male patient, {a} years — {s}", headF: "Female patient, {a} years — {s}", headX: "Patient, {a} years — {s}", cardG8Bad: "Vulnerability", cardPmiLow: "Low muscle mass", cardPmiOk: "Adequate muscle mass", cardCb_intestinal: "Bowel diversion", cardCb_overlapLow: "Individualise diversion", cardCb_ureterostomy: "Individualise diversion", cardCb_overlapHigh: "Multidisciplinary discussion", cardCb_highRisk: "Consider alternatives", sumDetails: "ASSESSMENT DATA", reportFoot: "Clinical decision-support tool. The final decision is individualised by the treating team.",
-    sources: "Sources", references: "References",
+    sources: "Sources",
   },
 
   es: {
+    renalGreyRange: CLCR_GREY_RANGE,
+    invalidValue: "Valor no válido",
     tagline: "Apoyo a la decisión en cistectomía radical",
     slogan: "Evalúe el riesgo. Personalice la cirugía. Optimice los resultados.",
         example: "Ejemplo completado con un paciente ficticio.",
@@ -354,7 +361,6 @@ export const STRINGS = {
     psoasTitle: "Psoas en la TC (L3)",
         psoasR: "Psoas derecho (cm²)", psoasL: "Psoas izquierdo (cm²)", cutoff: "Punto de corte", cutoffHam: "Hamaguchi 2016 · H < 6,36 / M < 3,92", cutoffCustom: "Personalizado",
     cutM: "Corte hombres (cm²/m²)", cutF: "Corte mujeres (cm²/m²)",
-    fillIn: "Complete",
     cisTitle: "Elegibilidad para cisplatino (neoadyuvancia)",
         cisHearing: "Hipoacusia grado ≥ 2 (CTCAE)", cisNeuro: "Neuropatía periférica grado ≥ 2 (CTCAE)", cisHf: "Insuficiencia cardíaca NYHA ≥ III",
     critEcog: "ECOG ≥ 2", critCrcl: "ClCr < 60", critHearing: "Hipoacusia ≥ 2", critNeuro: "Neuropatía ≥ 2", critHf: "NYHA ≥ III",
@@ -412,9 +418,9 @@ export const STRINGS = {
     ctShort: "TC del", psoasBoth: "Informe ambos psoas", pmiLow: "Baja masa muscular del psoas (< {x})",
     pmiOk: "Masa del psoas adecuada (≥ {x})", cisNote: "ECOG y ClCr provienen de los datos del paciente. Los criterios de Galsky se propusieron en la enfermedad metastásica; aquí se usan como referencia para la neoadyuvancia.", crMeasured: "ClCr medido (orina de 24 h, mL/min), si está disponible",
     crUsingMeasured: "Usando el ClCr medido.", measuredShort: "medido", galskyCtx: "consenso para enfermedad metastásica",
-    renal_ok: "Función renal: ClCr ≥ 60 mL/min, criterio renal favorable al cisplatino.", renal_grey: "Función renal en zona gris (ClCr 40–59 mL/min): considerar el aclaramiento medido y una evaluación individualizada con oncología médica.", renal_low: "ClCr < 40 mL/min: limitación renal importante para el cisplatino.",
-    renalShort_ok: "ClCr ≥ 60", renalShort_grey: "zona gris renal (ClCr 40–59)", renalShort_low: "ClCr < 40",
-    cis_eligible: "Elegible", cis_borderline: "Zona gris (ClCr 40–59)", cis_ineligible: "No elegible",
+    renal_ok: "Función renal: ClCr ≥ 60 mL/min, criterio renal favorable al cisplatino.", renal_grey: `Función renal en zona gris (${CLCR_GREY_RANGE} mL/min): considerar el aclaramiento medido y una evaluación individualizada con oncología médica.`, renal_low: "ClCr < 40 mL/min: limitación renal importante para el cisplatino.",
+    renalShort_ok: "ClCr ≥ 60", renalShort_grey: `zona gris renal (${CLCR_GREY_RANGE})`, renalShort_low: "ClCr < 40",
+    cis_eligible: "Elegible", cis_borderline: `Zona gris (${CLCR_GREY_RANGE})`, cis_ineligible: "No elegible",
     cis_incomplete: "Evaluación incompleta", neoTitle: "Tratamiento sistémico preoperatorio", neoNote: "Registro para la planificación de la cirugía (no es una prescripción). Indique el esquema, la última dosis y las toxicidades relevantes.",
     neo: "Tratamiento preoperatorio", neoUpfront: "Cistectomía upfront (sin neoadyuvancia)", neoGc: "Gemcitabina + cisplatino",
     neoMvac: "dd-MVAC", neoGcd: "Gemcitabina + cisplatino + durvalumab", neoEvp: "Enfortumab vedotina + pembrolizumab",
@@ -434,7 +440,7 @@ export const STRINGS = {
     contraNone: "Ninguna contraindicación absoluta", contraNA: "{n} no evaluada(s)", contraMissing: "Contraindicaciones a la derivación continente ({n} no evaluadas)",
     noteRtLink: "Radioterapia pélvica previa registrada en el contexto: evaluar la contraindicación relativa de arriba.", noteAbd: "Cirugía abdominal previa: considerar adherencias y el segmento intestinal disponible.", reqsN: "{n} de {t} confirmados",
     reqsFail: "Requisito no cumplido", s_incomplete: "Evaluación incompleta", s_highRisk: "Riesgo elevado: considerar alternativas (CABEM 5–6)",
-    s_overlapHigh: "Ureterostomía o alternativas (CABEM 4)", s_ureterostomy: "Ureterostomía cutánea", s_conduit: "Conducto ileal",
+    s_overlapHigh: "Ureterostomía o alternativas (CABEM 4)", s_ureterostomy: "Ureterostomía cutánea", s_conduit: "Conducto ileal", s_pending: "Derivación intestinal: tipo por definir",
     s_neobladder: "Neovejiga ortotópica", orUreterostomy: "o ureterostomía (CABEM 2)", tIncomplete: "El CABEM aún no puede calcularse: faltan {x}. Puntuación posible {a}–{b}.",
     t_highRisk: "CABEM {s}: riesgo elevado. Considerar estrategias alternativas de tratamiento (preservación vesical, terapia trimodal) o individualizar el abordaje quirúrgico tras discusión multidisciplinaria.", t_overlapHigh: "CABEM 4: zona de solapamiento entre cistectomía con ureterostomía cutánea y alternativas de preservación vesical. Individualizar tras discusión multidisciplinaria.", t_ureterostomy: "CABEM {s}: cistectomía sin uso de intestino, para reducir tiempo quirúrgico y morbilidad.",
     t_neobladder: "CABEM {s}, sin contraindicación absoluta y requisitos confirmados. El conducto ileal sigue siendo una opción según la preferencia del paciente.", tConduit_absolute: "CABEM {s}, con contraindicación absoluta a la derivación continente.", tConduit_urethra: "CABEM {s}. Tumor invasivo en la uretra o en el margen uretral: neovejiga contraindicada. Considere conducto ileal o reservorio cateterizable.",
@@ -458,7 +464,7 @@ export const STRINGS = {
     sumNeo: "TRATAMIENTO PREOPERATORIO", sumConclusion: "CONCLUSIÓN PREOPERATORIA", sumPlan: "PLAN DE OPTIMIZACIÓN",
     planNone: "Ninguna intervención sugerida por los datos informados", planNote: "La prehabilitación debe individualizarse y no provocar un retraso oncológico injustificado.",
     headM: "Paciente masculino, {a} años — {s}", headF: "Paciente femenina, {a} años — {s}", headX: "Paciente, {a} años — {s}", cardG8Bad: "Vulnerabilidad", cardPmiLow: "Baja masa muscular", cardPmiOk: "Masa muscular adecuada", cardCb_intestinal: "Derivación intestinal", cardCb_overlapLow: "Individualizar derivación", cardCb_ureterostomy: "Individualizar derivación", cardCb_overlapHigh: "Discusión multidisciplinaria", cardCb_highRisk: "Considerar alternativas", sumDetails: "DATOS DE LA EVALUACIÓN", reportFoot: "Herramienta de apoyo a la decisión clínica. La decisión final la individualiza el equipo asistencial.",
-    sources: "Fuentes", references: "Referencias",
+    sources: "Fuentes",
   },
 };
 
