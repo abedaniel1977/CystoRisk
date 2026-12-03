@@ -10,14 +10,14 @@ const field = (value, flags = {}) => ({
 });
 
 test("campos numéricos distinguem ausência, entrada inválida e zero válido", () => {
-  assert.deepEqual(readNumber(field("")), { value: null, invalid: false });
-  assert.deepEqual(readNumber(field("", { badInput: true })), { value: null, invalid: true });
-  assert.deepEqual(readNumber(field("0")), { value: 0, invalid: false });
-  assert.deepEqual(readNumber(field("0"), true), { value: null, invalid: true });
-  assert.deepEqual(readNumber(field("-1", { rangeUnderflow: true })), { value: null, invalid: true });
-  assert.deepEqual(readNumber(field("101", { rangeOverflow: true })), { value: null, invalid: true });
-  assert.deepEqual(readNumber(field("Infinity")), { value: null, invalid: true });
-  assert.deepEqual(readNumber(field("59.5", { stepMismatch: true })), { value: 59.5, invalid: false });
+  assert.deepEqual(readNumber(field("")), { value: null, raw: "", invalid: false });
+  assert.deepEqual(readNumber(field("", { badInput: true })), { value: null, raw: "", invalid: true });
+  assert.deepEqual(readNumber(field("0")), { value: 0, raw: "0", invalid: false });
+  assert.deepEqual(readNumber(field("0"), true), { value: null, raw: "0", invalid: true });
+  assert.deepEqual(readNumber(field("-1", { rangeUnderflow: true })), { value: null, raw: "-1", invalid: true });
+  assert.deepEqual(readNumber(field("101", { rangeOverflow: true })), { value: null, raw: "101", invalid: true });
+  assert.deepEqual(readNumber(field("Infinity")), { value: null, raw: "Infinity", invalid: true });
+  assert.deepEqual(readNumber(field("59.50", { stepMismatch: true })), { value: 59.5, raw: "59.50", invalid: false });
 });
 
 test("arredondamento da apresentação preserva o lado dos limiares", () => {

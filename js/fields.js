@@ -1,10 +1,11 @@
 // Number inputs use step for spinner increments; decimal measurements may fall between steps.
 export function readNumber(field, positive = false) {
   const { badInput, rangeUnderflow, rangeOverflow } = field.validity;
+  const raw = field.value;
   const value = field.valueAsNumber;
   const invalid = badInput || rangeUnderflow || rangeOverflow
-    || (field.value !== "" && (!Number.isFinite(value) || (positive && value <= 0)));
-  return { value: invalid || field.value === "" ? null : value, invalid };
+    || (raw !== "" && (!Number.isFinite(value) || (positive && value <= 0)));
+  return { value: invalid || raw === "" ? null : value, raw, invalid };
 }
 
 export function roundWithinBand(value, digits, classify) {

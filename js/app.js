@@ -27,23 +27,21 @@ function markInvalid(field, invalid) {
     message.remove();
   }
 }
-function num(id) {
+function numberField(id) {
   const field = $(id);
   const result = readNumber(field, positiveFields.has(id));
   markInvalid(field, result.invalid);
-  return result.value;
+  return result;
 }
+const num = (id) => numberField(id).value;
 const sel = (id) => { const v = $(id).value; return v === "" ? null : v; };
 const selNum = (id) => { const v = sel(id); return v == null ? null : +v; };
 const triVal = (id) => { const e = $(id); if (!e || e.value === "") return null; return e.value === "1"; };
-const fmt = (n, d) => { const s = n.toFixed(d); return lang === "en" ? s : s.replace(".", ","); };
-const fmtN = (n) => (Number.isInteger(n) ? String(n) : fmt(n, 1));
 const localDecimal = (value) => lang === "en" ? String(value) : String(value).replace(".", ",");
-const dec = (id) => num(id) == null ? "–" : localDecimal($(id).value);
-function fmtThreshold(value, digits, classify) {
-  return localDecimal(roundWithinBand(value, digits, classify));
-}
-const fmtClearance = (value) => value == null ? "–" : fmtThreshold(value, 0, S.renalZone);
+const fmt = (n, digits) => localDecimal(n.toFixed(digits));
+const fmtN = (n) => (Number.isInteger(n) ? String(n) : fmt(n, 1));
+const dec = ({ value, raw }, suffix = "") => value == null ? "–" : localDecimal(raw) + suffix;
+const fmtClearance = (value) => value == null ? "–" : localDecimal(roundWithinBand(value, 0, S.renalZone));
 function setPill(el, cls, txt) { el.className = "pill " + cls; el.textContent = txt; }
 const optText = (id) => { const s = $(id); return s.value === "" ? t("notAssessed") : s.options[s.selectedIndex].text; };
 const joinList = (xs) => (xs.length <= 1 ? xs.join("") : xs.slice(0, -1).join(", ") + " " + t("and") + " " + xs[xs.length - 1]);
@@ -52,8 +50,9 @@ const lc1 = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const fmtDate = (iso) => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return lang === "en" ? iso : `${d}/${m}/${y}`; };
 function dateValue(id) {
   const field = $(id);
-  markInvalid(field, !field.validity.valid);
-  return field.validity.valid ? field.value : "";
+  const valid = field.validity.valid;
+  markInvalid(field, !valid);
+  return valid ? field.value : "";
 }
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
@@ -170,8 +169,10 @@ function update() {
   if (!$("evaldate").value) $("evaldate").value = todayIso();
   // Idade automática pela data de nascimento (só na memória da aba; nada é salvo).
   const birth = $("dob");
-  const dobAge = birth.validity.valid ? S.ageFromBirthDate(birth.value) : null;
-  markInvalid(birth, !birth.validity.valid || (birth.value !== "" && dobAge == null));
+  const birthDate = birth.value;
+  const validBirthDate = birth.validity.valid;
+  const dobAge = validBirthDate ? S.ageFromBirthDate(birthDate) : null;
+  markInvalid(birth, !validBirthDate || (birthDate !== "" && dobAge == null));
   const ageField = $("age");
   if (!ageField.readOnly) manualAge = ageField.value;
   else if (dobAge == null) ageField.value = manualAge;
@@ -181,18 +182,19 @@ function update() {
   // Ocultar identificação (LGPD): nome e nascimento saem do resumo rápido e do resumo copiado/impresso.
   const anon = $("hideId").checked;
   document.body.classList.toggle("anon", anon); $("hideIdNote").hidden = !anon;
-  const pname = anon ? "" : $("pname").value.trim(), dob = !anon && dobAge != null ? fmtDate($("dob").value) : "";
+  const pname = anon ? "" : $("pname").value.trim(), dob = !anon && dobAge != null ? fmtDate(birthDate) : "";
   const idTxt = [pname, dob && `${t("dobShort")} ${dob}`].filter(Boolean).join(", ");
 
   // Os limites do campo idade se aplicam à idade informada manualmente.
   if (dobAge != null) markInvalid(ageField, false);
-  const age = dobAge ?? num("age"), sexV = sel("sex"), female = sexV === "F", wt = num("wt"), ht = num("ht"), cr = num("cr");
+  const age = dobAge ?? num("age"), sexV = sel("sex"), female = sexV === "F", wt = num("wt"), ht = num("ht");
   const ecog = selNum("ecog"), asa = selNum("asa"), cnV = sel("cn"), cn = cnV == null ? null : cnV === "1";
-  const histV = sel("hist"), ur = sel("ureth"), hy = selNum("hydro"), alb = num("alb"), hb = num("hb");
+  const histV = sel("hist"), ur = sel("ureth"), hy = selNum("hydro"), hb = num("hb");
+  const creatinine = numberField("cr"), albumin = numberField("alb");
+  const cr = creatinine.value, alb = albumin.value;
   const b = S.bmi(wt, ht);
   const clCG = sexV ? S.cockcroftGault({ age, weightKg: wt, creatinine: cr, female }) : null;
-  const clM = num("crm");
-  const invalidMeasured = $("crm").hasAttribute("aria-invalid");
+  const { value: clM, invalid: invalidMeasured } = numberField("crm");
   const cl = invalidMeasured ? null : clM ?? clCG;
   $("bmi").textContent = b ? fmt(b, 1) : "–"; $("clcr").textContent = fmtClearance(clCG);
   const asaR = asa ? ["", "I", "II", "III", "IV"][asa] : "–";
@@ -349,8 +351,9 @@ function update() {
   $("recTxt").textContent = sgText;
 
   // NSQIP
-  const pct = (id) => { const value = dec(id); return value === "–" ? value : value + "%"; };
-  const riskSerious = pct("rk-serious");
+  const riskSerious = dec(numberField("rk-serious"), "%");
+  const riskAny = numberField("rk-any"), riskDeath = numberField("rk-death");
+  const riskStay = numberField("rk-los"), progMortality = numberField("rk-epr");
   $("sumNS").textContent = riskSerious;
 
   // Contexto
@@ -427,7 +430,7 @@ function update() {
     t("sumDetails"),
     `${t("sumPatient")}: ${idTxt ? idTxt + " · " : ""}${age ?? "–"} ${t("years")}, ${sexV ? t(female ? "female" : "male").toLowerCase() : "–"}, ${t("bmi")} ${b ? fmt(b, 1) : "–"} kg/m², ${stage}`,
     `${t("sumTumor")}: ${optText("hist")} · CIS ${optText("cis").toLowerCase()} · ${t("urethraShort")} ${optText("ureth").toLowerCase()} · ${t("hydro").toLowerCase()} ${optText("hydro").toLowerCase()} · LVI ${optText("lvi").toLowerCase()}`,
-    `ECOG ${ecog ?? "–"} · ASA ${asaR} · ${t("creatinine").replace(" (mg/dL)", "")} ${dec("cr")} mg/dL (${t("crcl").split(" ")[0]} ${fmtClearance(clCG)} mL/min${clM != null ? "; " + t("measuredShort") + " " + fmtClearance(clM) : ""}) · ${t("albumin").replace(" (g/dL)", "")} ${dec("alb")} g/dL`,
+    `ECOG ${ecog ?? "–"} · ASA ${asaR} · ${t("creatinine").replace(" (mg/dL)", "")} ${dec(creatinine)} mg/dL (${t("crcl").split(" ")[0]} ${fmtClearance(clCG)} mL/min${clM != null ? "; " + t("measuredShort") + " " + fmtClearance(clM) : ""}) · ${t("albumin").replace(" (g/dL)", "")} ${dec(albumin)} g/dL`,
     `${t("sumContext")}: ${ctx}`,
     `${t("sumNeo")}: ${neoLine}`, "",
     t("sumFrailty"),
@@ -441,8 +444,8 @@ function update() {
     `- ${t("contraTitle")}: ${absOn.length ? labelsOf(absOn) : absNA ? t("contraNA", { n: absNA }).toLowerCase() : t("none")}${relOn.length ? " · " + t("relativeL") + ": " + labelsOf(relOn) : ""}`,
     `- ${t("nbTitle")}: ${reqMet ? t("reqsOk").toLowerCase() : reqMet === false ? t("reqsFail").toLowerCase() : t("reqsN", { n: reqN, t: reqIds.length })}`,
     `- ${t("divSuggested")}: ${sgLabel}`, "",
-    `${t("sumRisk")} (ACS-NSQIP): ${t("rkSerious").replace(" (%)", "").toLowerCase()} ${riskSerious}, ${t("rkAny").replace(" (%)", "").toLowerCase()} ${pct("rk-any")}, ${t("rkDeath").replace(" (%)", "").toLowerCase()} ${pct("rk-death")}, ${t("stay")} ${dec("rk-los")} ${t("days")}`,
-    `${t("sumProg")} (ePrognosis – ${$("rk-epi").value || "–"}): ${t("mortality")} ${pct("rk-epr")}`, "",
+    `${t("sumRisk")} (ACS-NSQIP): ${t("rkSerious").replace(" (%)", "").toLowerCase()} ${riskSerious}, ${t("rkAny").replace(" (%)", "").toLowerCase()} ${dec(riskAny, "%")}, ${t("rkDeath").replace(" (%)", "").toLowerCase()} ${dec(riskDeath, "%")}, ${t("stay")} ${dec(riskStay)} ${t("days")}`,
+    `${t("sumProg")} (ePrognosis – ${$("rk-epi").value || "–"}): ${t("mortality")} ${dec(progMortality, "%")}`, "",
     `${t("sources")}: Bellera 2012 (G8); Kaiser 2009 (MNA-SF); Rockwood 2005 (CFS); Cruz-Jentoft 2019 (EWGSOP2); Hamaguchi 2016 (psoas); Galsky 2011; Korkes 2021 (CABEM); Charlson 1987/1994; WHO (Hb); EAU MIBC 2026; ICUD-EAU 2012; AUA/ASCO/SUO 2024; NCCN.`,
     t("reportFoot"),
   ];
