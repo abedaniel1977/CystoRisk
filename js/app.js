@@ -5,6 +5,8 @@ import { LANGS, makeT } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 let lang = "pt";
+// Módulo de risco oncológico (beta): desligado por padrão; liga com ?onco=1 (só nesta aba, nada é salvo).
+const ONCO = S.ONCO_MODULE_DEFAULT || new URLSearchParams(location.search).get("onco") === "1";
 let t = makeT(lang);
 const num = (id) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : null; };
 const sel = (id) => { const v = $(id).value; return v === "" ? null : v; };
@@ -94,8 +96,8 @@ const EXAMPLE = {
   fillAbsent: ["cisq", "cciq", "dvAbsq", "dvRelq", "ctxq", "toxq"],
 };
 function loadPatient(p) {
-  document.querySelectorAll("#p-pt input, #p-fr input, #p-cis input, #p-risk input").forEach((e) => { if (e.id !== "cm" && e.id !== "cf") e.value = ""; });
-  document.querySelectorAll("#p-pt select, #p-fr select:not(#ref), #p-cis select, #p-dv select").forEach((e) => { e.value = ""; });
+  document.querySelectorAll("#p-pt input, #p-fr input, #p-cis input, #p-risk input, #p-onc input").forEach((e) => { if (e.id !== "cm" && e.id !== "cf") e.value = ""; });
+  document.querySelectorAll("#p-pt select, #p-fr select:not(#ref), #p-cis select, #p-dv select, #p-onc select").forEach((e) => { e.value = ""; });
   $("hideId").checked = false;
   for (const [k, v] of Object.entries(p)) if (!["tri", "fillAbsent"].includes(k) && $(k)) $(k).value = v;
   for (const [k, v] of Object.entries(p.tri || {})) if ($(k)) $(k).value = v;
@@ -346,6 +348,8 @@ function update() {
     { k: "PMI", v: ps ? fmt(ps.pmi, 1) : "–", d: ps ? t(ps.low ? "cardPmiLow" : "cardPmiOk") : pmiL, c: ps && ps.low ? "bad" : "" },
     { k: "CABEM", v: cb.complete ? `${cb.score}/6` : `${cb.min}–${cb.max}/6`, d: cb.band ? t("cardCb_" + cb.band) : t("incomplete"), c: cb.band && cb.band !== "intestinal" ? (["overlapHigh", "highRisk"].includes(cb.band) ? "bad" : "warn") : "" },
   ];
+  // Módulo de risco oncológico (beta)
+  const oncLines = ONCO ? updateOnco({ age, sexV, female, cn, cci, neo, treated, g8, cfs, cfsB }) : [];
   const headline = t(sexV ? (female ? "headF" : "headM") : "headX", { a: age ?? "–", s: stage }) + (idTxt ? ` · ${idTxt}` : "");
   const L = [
     `CystoRisk · ${t("tagline")}`,
@@ -379,11 +383,135 @@ function update() {
     `- ${t("divSuggested")}: ${sgLabel}`, "",
     `${t("sumRisk")} (ACS-NSQIP): ${t("rkSerious").replace(" (%)", "").toLowerCase()} ${dec("rk-serious")}%, ${t("rkAny").replace(" (%)", "").toLowerCase()} ${dec("rk-any")}%, ${t("rkDeath").replace(" (%)", "").toLowerCase()} ${dec("rk-death")}%, ${t("stay")} ${dec("rk-los")} ${t("days")}`,
     `${t("sumProg")} (ePrognosis – ${$("rk-epi").value || "–"}): ${t("mortality")} ${dec("rk-epr")}%`, "",
+    ...oncLines,
     `${t("sources")}: Bellera 2012 (G8); Kaiser 2009 (MNA-SF); Rockwood 2005 (CFS); Cruz-Jentoft 2019 (EWGSOP2); Hamaguchi 2016 (psoas); Galsky 2011; Korkes 2021 (CABEM); Charlson 1987/1994; WHO (Hb); EAU MIBC 2026; ICUD-EAU 2012; AUA/ASCO/SUO 2024; NCCN.`,
     t("reportFoot"),
   ];
   $("sumTxt").textContent = L.join("\n");
   renderSummaryDoc(L, complete, cards);
+}
+
+// ---------- Módulo de risco oncológico (beta) ----------
+// Três dimensões separadas (cirúrgica, oncológica, competitiva), sem escore combinado.
+// Bloco pré-op e bloco pós-op opcionais; reaproveita os dados já preenchidos nas outras abas.
+function updateOnco(c) {
+  const lc = (s) => s.toLowerCase();
+  const nd = lc(t("notAssessed"));
+  const grade = sel("on-grade"), dx = $("on-dx").value, sx = $("on-sx").value;
+  const pT = sel("on-pt"), pN = selNum("on-pn"), lnr = num("on-lnr"), lnp = num("on-lnp"), margin = triVal("on-margin");
+  const adj = sel("on-adj"), ct1 = sel("on-ctdna1"), ct2 = sel("on-ctdna2");
+  const wCss = S.pct(num("on-w-css")), wOs = S.pct(num("on-w-os")), bRfs = S.pct(num("on-b-rfs"));
+  const treated = c.neo == null ? null : !!c.treated;
+  const pre = treated ? "yp" : "p";
+  const fmtPct = (x) => (x == null ? "–" : fmtN(x) + "%");
+  const cciNoAge = c.cci.complete && c.cci.agePts != null ? c.cci.total - c.cci.agePts : null;
+  const stageTxt = `${$("ct").value || "cT?"}${c.cn == null ? "N?" : c.cn ? "N+" : "N0"}`;
+
+  // Dados reaproveitados (somente leitura)
+  $("onReusePre").textContent = [`${c.age ?? "–"} ${t("years")}`, c.sexV ? (c.female ? "F" : "M") : "–", stageTxt,
+    `${lc(t("histology"))}: ${lc(optText("hist"))}`, `CIS: ${lc(optText("cis"))}`, `${lc(t("hydro"))}: ${lc(optText("hydro"))}`,
+    `LVI: ${lc(optText("lvi"))}`, `AA-CCI ${c.cci.complete ? c.cci.total : c.cci.min + "–" + c.cci.max}`].join(" · ");
+  $("onReusePost").textContent = [`${t("sumNeo").charAt(0) + lc(t("sumNeo").slice(1))}: ${c.neo == null ? nd : lc(optText("neo"))}`, `${lc(t("histology"))}: ${lc(optText("hist"))}`].join(" · ");
+  $("onPtPrefix").textContent = treated ? "(ypT)" : "";
+
+  // Pré-op: valores para digitar na calculadora de Williams (UTMB)
+  const ctv = $("ct").value;
+  const ajcc = c.cn === true || ctv === "cT4b" ? "out" : ctv === "cT2" ? "II" : ctv === "cT3" || ctv === "cT4a" ? "III" : null;
+  const wv = [`${t("age")}: ${c.age ?? "–"}`, `${t("sex")}: ${c.sexV ? lc(t(c.female ? "female" : "male")) : "–"}`,
+    `${t("onStage")}: ${ajcc && ajcc !== "out" ? ajcc + " (" + stageTxt + ")" : stageTxt}`, `${t("onGrade")}: ${grade ? lc(optText("on-grade")) : "–"}`,
+    `${lc(t("hydro"))}: ${lc(optText("hydro"))}`, `Charlson ${t("onNoAge")}: ${cciNoAge ?? "–"}`];
+  const wWarn = [];
+  if (ajcc === "out") wWarn.push(t("williamsOutStage"));
+  if (c.age != null && c.age < 66) wWarn.push(t("williamsOutAge"));
+  $("onWilliamsVals").textContent = `${t("valuesFor")}: ${wv.join(" · ")}.` + (wWarn.length ? " ⚠ " + wWarn.join(" ") : "");
+
+  // Pós-op: intervalo diagnóstico–cirurgia, COBRA, resposta patológica, critério de alto risco
+  const dDx = S.daysSince(dx), dSx = S.daysSince(sx);
+  const interval = dDx != null && dSx != null && dDx >= dSx ? dDx - dSx : null;
+  const cob = S.cobra({ age: c.age, pT, lnPos: lnp, lnRemoved: lnr });
+  const lnInvalid = lnr != null && lnp != null && lnp > lnr;
+  const nodeConflict = pN != null && lnp != null && (pN === 0) !== (lnp === 0);
+  const grpCls = { low: "ok", intermediate: "warn", high: "bad" };
+  $("onCobra").textContent = !cob.applicable ? "–" : cob.complete ? cob.score + " / 7" : `${cob.min}–${cob.max} / 7`;
+  setPill($("onCobraPill"), !cob.applicable || !cob.group ? "na" : grpCls[cob.group],
+    !cob.applicable ? t("cobraNa") : cob.group ? t("cobra_" + cob.group) : t("incomplete"));
+  const cobTxt = [];
+  if (cob.applicable) {
+    const lnd = S.lymphNodeDensity(lnp, lnr);
+    if (lnd != null) cobTxt.push(t("lndTxt", { x: fmt(lnd, 2) }));
+    cobTxt.push(t("cobraHr"));
+    if (treated) cobTxt.push(t("cobraNeo"));
+  }
+  $("onCobraTxt").textContent = cobTxt.join(" ");
+  const resp = S.pathResponse({ treated, pT, pN });
+  const hr = S.highRiskPathology({ treated, pT, pN });
+  const pn = [];
+  if (lnInvalid) pn.push("⚠ " + t("lnInvalid"));
+  if (nodeConflict) pn.push("⚠ " + t("lnConflict"));
+  if (interval != null) pn.push(t("intervalTxt", { n: interval }));
+  if (resp) pn.push(t("resp_" + resp));
+  if (hr === true) pn.push(t("highRiskPath"));
+  if (margin === true) pn.push(t("marginPosNote"));
+  $("onPostNote").textContent = pn.join(" ");
+  const bv = [`${t("age")}: ${c.age ?? "–"}`, `${t("sex")}: ${c.sexV ? lc(t(c.female ? "female" : "male")) : "–"}`,
+    `${t("onInterval")}: ${interval ?? "–"}`, `pT: ${pT ? (pT === "T0" ? "pT0" : "p" + pT) : "–"}`, `${lc(t("histology"))}: ${lc(optText("hist"))}`,
+    `${t("onNodes")}: ${pN == null ? "–" : pN > 0 ? lc(t("nodesPos")) : lc(t("nodesNeg"))}`, `${t("onGrade")}: ${grade ? lc(optText("on-grade")) : "–"}`];
+  const bochnerNa = treated === true || ["nivo", "chemo"].includes(adj);
+  $("onBochnerVals").textContent = `${t("valuesFor")}: ${bv.join(" · ")}.` + (bochnerNa ? " ⚠ " + t("bochnerNa") : "");
+
+  // Três dimensões
+  const rk = (id) => S.pct(num(id));
+  const nsSerious = rk("rk-serious"), nsDeath = rk("rk-death"), epr = rk("rk-epr");
+  const postStarted = [pT, pN, lnr, lnp, margin, adj, ct2, sx, bRfs].some((x) => x != null && x !== "");
+  const dims = [
+    { k: t("dimSurg"), lines: [`ACS-NSQIP: ${lc(t("rkSerious").replace(" (%)", ""))} ${fmtPct(nsSerious)}, ${lc(t("rkDeath").replace(" (%)", ""))} ${fmtPct(nsDeath)}`],
+      miss: nsSerious == null ? [t("nsqipTile")] : [] },
+    { k: t("dimOnc"), lines: [
+      `${t("oncPreShort")}: Williams ${lc(t("onWcss").replace(" (%)", ""))} ${fmtPct(wCss)} · ${stageTxt}${grade ? " " + lc(optText("on-grade")) : ""}${ct1 ? " · ctDNA " + lc(optText("on-ctdna1")) : ""}`,
+      ...(postStarted ? [`${t("oncPostShort")}: ${pT ? pre + pT : pre + "T?"}${pN == null ? "N?" : "N" + pN} · COBRA ${$("onCobra").textContent.replace(" / ", "/")}${cob.group ? " (" + lc(t("cobra_" + cob.group)) + ")" : ""} · Bochner ${lc(t("onBrfs").replace(" (%)", ""))} ${bochnerNa ? lc(t("notApplicable")) : fmtPct(bRfs)}${hr ? " · " + t("highRiskShort") : ""}`] : []),
+    ], miss: [
+      ...(grade == null ? [t("onGrade")] : []), ...(wCss == null ? ["Williams"] : []),
+      ...(postStarted ? [...(pT == null ? ["pT"] : []), ...(pN == null ? ["pN"] : []), ...(lnr == null ? [t("onLnr")] : []), ...(lnp == null && pN !== 0 ? [t("onLnp")] : []), ...(margin == null ? [t("onMargin")] : []), ...(bRfs == null && !bochnerNa ? ["Bochner"] : [])] : []),
+    ] },
+    { k: t("dimComp"), lines: [
+      `AA-CCI ${c.cci.complete ? c.cci.total : c.cci.min + "–" + c.cci.max} · G8 ${c.g8.complete ? fmtN(c.g8.total) : fmtN(c.g8.min) + "–" + fmtN(c.g8.max)} · CFS ${c.cfs ?? "–"}`,
+      `ePrognosis: ${lc(t("mortality"))} ${fmtPct(epr)} (${t("eprogShort")})`,
+      `Williams: ${lc(t("onWos").replace(" (%)", ""))} ${fmtPct(wOs)} (${t("wosShort")})`,
+    ], miss: [...(!c.cci.complete ? ["AA-CCI"] : []), ...(epr == null ? ["ePrognosis"] : []), ...(wOs == null ? ["Williams"] : [])] },
+  ];
+  const box = $("onDims"); box.innerHTML = "";
+  for (const d of dims) {
+    const e = document.createElement("div"); e.className = "dim";
+    const k = document.createElement("span"); k.className = "k"; k.textContent = d.k; e.append(k);
+    for (const l of d.lines) { const x = document.createElement("span"); x.className = "line"; x.textContent = l; e.append(x); }
+    const st = document.createElement("span"); setPill(st, d.miss.length ? "na" : "ok", d.miss.length ? t("statusIncompleteShort") : t("informed")); e.append(st);
+    if (d.miss.length) { const m = document.createElement("span"); m.className = "miss"; m.textContent = `${t("missingL")}: ${d.miss.join(", ")}`; e.append(m); }
+    box.append(e);
+  }
+
+  // Linhas do resumo: só quando algum campo do módulo foi preenchido.
+  const any = [...document.querySelectorAll("#p-onc input, #p-onc select")].some((e) => e.value !== "");
+  if (!any) return [];
+  const post = postStarted ? [
+    `${pT ? pre + pT : pre + "T?"}${pN == null ? "N?" : "N" + pN}`,
+    `${t("onLnShort")} ${lnp ?? "?"}/${lnr ?? "?"}`,
+    `${lc(t("onMargin"))} ${margin == null ? nd : lc(t(margin ? "marginPos" : "marginNeg"))}`,
+    ...(resp ? [lc(t("respShort_" + resp))] : []),
+    `COBRA ${$("onCobra").textContent.replace(" / ", "/")}${cob.group ? " (" + lc(t("cobra_" + cob.group)) + ")" : ""}`,
+    `Bochner/IBCNC ${lc(t("onBrfs").replace(" (%)", ""))} ${bochnerNa ? lc(t("notApplicable")) : fmtPct(bRfs)}`,
+    ...(hr ? [t("highRiskShort")] : []),
+    `${lc(t("onAdj"))}: ${adj ? lc(optText("on-adj")) : nd}`,
+    `ctDNA ${ct2 ? lc(optText("on-ctdna2")) : nd}`,
+  ].join(" · ") : t("notFilled");
+  return [
+    t("sumOnc"),
+    `- ${t("dimSurg")}: ${dims[0].lines[0]}`,
+    `- ${t("dimOnc")} (${t("oncPreShort")}): Williams ${lc(t("onWcss").replace(" (%)", ""))} ${fmtPct(wCss)} · ${grade ? lc(optText("on-grade")) : t("onGrade").toLowerCase() + " " + nd} · ctDNA ${ct1 ? lc(optText("on-ctdna1")) : nd}`,
+    `- ${t("dimOnc")} (${t("oncPostShort")}): ${post}`,
+    `- ${t("dimComp")}: ${dims[2].lines.join(" · ")}`,
+    ...(dims.some((d) => d.miss.length) ? [`- ${t("missingL")}: ${dims.flatMap((d) => d.miss).filter((x, i, a) => a.indexOf(x) === i).join(", ")}`] : []),
+    t("oncSumLimit"), "",
+  ];
 }
 
 // Versão formatada do resumo (texto justificado, títulos em negrito). A cópia continua em texto simples.
@@ -454,6 +582,7 @@ let saved = null; try { saved = localStorage.getItem("cystorisk.lang"); } catch 
 const nav = (navigator.language || "pt").slice(0, 2);
 const startLang = saved || (LANGS[nav] ? nav : "en");
 langSel.value = startLang;
+document.querySelectorAll(".oncOnly").forEach((e) => { e.hidden = !ONCO; });
 applyLang(startLang);
 loadPatient(EXAMPLE);
 

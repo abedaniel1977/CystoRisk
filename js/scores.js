@@ -3,8 +3,11 @@
 // null (não avaliado). Nada que não foi avaliado é tratado como normal: os escores devolvem
 // limites (min/max) e só dão uma classificação quando ela não depende do que falta.
 
-export const APP_VERSION = "0.2.0";
-export const APP_DATE = "2026-11-30";
+export const APP_VERSION = "0.3.0-beta";
+export const APP_DATE = "2026-12-13";
+
+/** Módulo de risco oncológico: desligado por padrão. Liga só com ?onco=1 na URL (pré-visualização). */
+export const ONCO_MODULE_DEFAULT = false;
 
 const known = (v) => v !== null && v !== undefined && !(typeof v === "number" && Number.isNaN(v));
 /** Normaliza um item de três estados: true, false ou null (não avaliado). */
@@ -242,3 +245,72 @@ export function prehabPlan(f) {
   if (f.preferenceUnknown === true) out.push("shared");
   return out;
 }
+
+
+// ---------------------------------------------------------------------------------------------
+// Módulo de risco oncológico (beta). Três dimensões independentes – cirúrgica, oncológica e
+// competitiva – sem escore combinado. Só o COBRA é calculado aqui: é o único com pontos publicados
+// e verificáveis. Williams 2017 (pré-op) e Bochner/IBCNC 2006 (pós-op) não publicam a sobrevida
+// basal nem os pontos em forma utilizável: o app só abre a calculadora oficial e registra o resultado.
+
+/** Estádio patológico T aceito pelo módulo (prefixo y é indicado pelo tratamento neoadjuvante). */
+export const PT_CODES = ["T0", "Ta", "Tis", "T1", "T2", "T3", "T4a", "T4b"];
+const NMI = new Set(["T0", "Ta", "Tis", "T1"]);
+
+/** Densidade linfonodal = linfonodos positivos / linfonodos retirados. null se inválida ou sem linfadenectomia. */
+export function lymphNodeDensity(pos, removed) {
+  if (!known(pos) || !known(removed) || !(removed > 0) || pos < 0 || pos > removed) return null;
+  return pos / removed;
+}
+
+/** COBRA (Cancer of the Bladder Risk Assessment). Welty CJ et al. Cancer 2017;123:4574–82
+ *  (doi 10.1002/cncr.30918). Mortalidade câncer-específica após cistectomia; 0–7 pontos; HR 1,61 por ponto
+ *  (IC95% 1,56–1,65) na coorte de desenvolvimento (SEER 1988–2011). Pontos (conforme descritos em
+ *  validações externas; tabela original não acessível em texto aberto):
+ *  idade ≥ 80 = 1; pT ≤ T1 = 0, pT2 = 1, pT3–T4 = 3; densidade linfonodal 0 = 0, > 0–0,33 = 1,
+ *  0,34–0,49 = 2, ≥ 0,50 = 3 (densidade arredondada a duas casas, como nas faixas publicadas). */
+export function cobraAgePoints(age) { return !known(age) ? null : age >= 80 ? 1 : 0; }
+export function cobraTPoints(pT) { return !PT_CODES.includes(pT) ? null : NMI.has(pT) ? 0 : pT === "T2" ? 1 : 3; }
+export function cobraLndPoints(d) {
+  if (!known(d) || d < 0 || d > 1) return null;
+  const r = Math.round(d * 100) / 100;
+  return d === 0 ? 0 : r <= 0.33 ? 1 : r < 0.5 ? 2 : 3;
+}
+/** Grupos simplificados: baixo 0–1, intermediário 2–4, alto 5–7. Muilwijk T et al. BJU Int 2020;126:704–14. */
+export function cobraGroup(score) { return !known(score) ? null : score <= 1 ? "low" : score <= 4 ? "intermediate" : "high"; }
+export function cobra({ age, pT, lnPos, lnRemoved }) {
+  const parts = { age: cobraAgePoints(age), t: cobraTPoints(pT), lnd: null };
+  if (lnPos === 0 && (lnRemoved == null || lnRemoved > 0)) parts.lnd = 0;
+  else parts.lnd = cobraLndPoints(lymphNodeDensity(lnPos, lnRemoved));
+  const s = boundedSum(parts, { age: 1, t: 3, lnd: 3 });
+  const gMin = cobraGroup(s.min), gMax = cobraGroup(s.max);
+  const noLnd = lnRemoved === 0; // sem linfadenectomia: COBRA não se aplica
+  return { ...s, parts, score: s.complete ? s.min : null, group: noLnd ? null : gMin === gMax ? gMin : null, applicable: !noLnd };
+}
+
+/** Resposta patológica após neoadjuvância. Resposta completa = ypT0 N0; redução de estádio = ypT < T2 N0
+ *  (definições usuais em ensaios de neoadjuvância, p.ex. Grossman HB et al. N Engl J Med 2003;349:859–66). */
+export function pathResponse({ treated, pT, pN }) {
+  if (treated !== true || !PT_CODES.includes(pT) || !known(pN)) return null;
+  if (pN > 0) return "none";
+  if (pT === "T0") return "complete";
+  return NMI.has(pT) ? "downstaged" : "none";
+}
+
+/** Critério patológico de alto risco usado no ensaio CheckMate 274 (Bajorin DF et al. N Engl J Med
+ *  2021;384:2102–14): após neoadjuvância ypT2–T4a ou ypN+; sem neoadjuvância pT3–T4a ou pN+.
+ *  Serve para sinalizar discussão de tratamento adjuvante; não é indicação automática. */
+export function highRiskPathology({ treated, pT, pN }) {
+  if (!known(treated)) return null;
+  const t = PT_CODES.includes(pT) ? pT : null;
+  const n = known(pN) ? pN : null;
+  if (n != null && n > 0) return true;
+  if (t == null) return null;
+  // pT4b não fazia parte do ensaio, mas é doença de risco ainda maior: também sinalizado.
+  const tHigh = treated ? ["T2", "T3", "T4a", "T4b"].includes(t) : ["T3", "T4a", "T4b"].includes(t);
+  if (tHigh) return true;
+  return n == null ? null : false;
+}
+
+/** Percentual registrado de uma calculadora externa: 0–100, senão null. */
+export function pct(v) { return known(v) && v >= 0 && v <= 100 ? v : null; }

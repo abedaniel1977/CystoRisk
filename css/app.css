@@ -117,3 +117,15 @@ button.ghostbtn{background:none;color:var(--accent);border:1px solid var(--accen
 .sdplan .box{flex:none;width:.8em;height:.8em;border:1.5px solid var(--fg);border-radius:2px;display:inline-block;transform:translateY(1px)}
 @media print{.sdcards{grid-template-columns:repeat(4,1fr)}.sdcard{background:#fff;border-color:#999}.sdplan .box{border-color:#000}}
 .sumdoc .sdconc{hyphens:manual;-webkit-hyphens:manual;text-align:left}
+/* Módulo de risco oncológico (beta) */
+.oncwarn{background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.oncwarn p{margin:3px 0}
+.dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.dim{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:var(--surface)}
+.dim .k{font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.dim .line{font-size:.9rem}
+.dim .miss{font-size:.8rem;color:var(--muted)}
+details.oncblock{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-top:12px}
+details.oncblock>summary{cursor:pointer;font-weight:600}
+details.oncblock[open]>summary{margin-bottom:8px}
+details.oncblock .row,details.oncblock .result{margin:8px 0}
