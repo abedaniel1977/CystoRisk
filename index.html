@@ -61,6 +61,7 @@
     <button role="tab" aria-selected="false" data-p="p-cis" data-i18n="tabOnc"></button>
     <button role="tab" aria-selected="false" data-p="p-dv" data-i18n="tabDiv"></button>
     <button role="tab" aria-selected="false" data-p="p-risk" data-i18n="tabRisk"></button>
+    <button role="tab" aria-selected="false" data-p="p-onc" data-i18n="tabOncRisk" class="oncOnly" hidden></button>
     <button role="tab" aria-selected="false" data-p="p-sum" data-i18n="tabSummary"></button>
   </div>
 
@@ -246,6 +247,63 @@
     <div class="row">
       <div class="q"><label for="rk-epi" data-i18n="rkIndex"></label><input id="rk-epi" type="text"></div>
       <div class="q"><label for="rk-epr" data-i18n="rkMort"></label><input id="rk-epr" type="number" step="1"></div>
+    </div>
+    <p class="note oncOnly" data-i18n="eprogCompeting" hidden></p>
+  </section>
+
+  <!-- RISCO ONCOLÓGICO (beta; só aparece com ?onco=1) -->
+  <section class="panel" id="p-onc" role="tabpanel" hidden>
+    <h2><span data-i18n="oncTitle"></span> <span class="pill warn">beta</span></h2>
+    <p class="note" data-i18n="oncNote"></p>
+    <div class="oncwarn">
+      <p data-i18n="oncLimit1"></p>
+      <p data-i18n="oncLimit2"></p>
+    </div>
+    <h3 data-i18n="oncDims"></h3>
+    <div class="dims" id="onDims"></div>
+
+    <details class="oncblock" id="onPre">
+      <summary data-i18n="oncPre"></summary>
+      <p class="note"><span data-i18n="oncReused"></span> <span id="onReusePre"></span></p>
+      <div class="row">
+        <div class="q"><label for="on-grade" data-i18n="onGrade"></label><select id="on-grade"><option value="">–</option><option value="high" data-i18n="gradeHigh"></option><option value="low" data-i18n="gradeLow"></option></select></div>
+        <div class="q"><label for="on-dx" data-i18n="onDx"></label><input id="on-dx" type="date" min="2000-01-01"></div>
+        <div class="q"><label for="on-ctdna1" data-i18n="onCtdnaPre"></label><select id="on-ctdna1"><option value="">–</option><option value="nd" data-i18n="ctdnaNd"></option><option value="neg" data-i18n="ctdnaNeg"></option><option value="pos" data-i18n="ctdnaPos"></option></select></div>
+      </div>
+      <p class="note"><a href="https://www.utmb.edu/surgery/divisions-and-sections/urology/radical-cystectomy-survival-calculator" target="_blank" rel="noopener" data-i18n="openWilliams"></a> · <span data-i18n="williamsHint"></span></p>
+      <p class="note" id="onWilliamsVals"></p>
+      <div class="row">
+        <div class="q"><label for="on-w-css" data-i18n="onWcss"></label><input id="on-w-css" type="number" step="1" min="0" max="100"></div>
+        <div class="q"><label for="on-w-os" data-i18n="onWos"></label><input id="on-w-os" type="number" step="1" min="0" max="100"></div>
+      </div>
+    </details>
+
+    <details class="oncblock" id="onPost">
+      <summary data-i18n="oncPost"></summary>
+      <p class="note"><span data-i18n="oncReused"></span> <span id="onReusePost"></span></p>
+      <div class="row">
+        <div class="q"><label for="on-sx" data-i18n="onSx"></label><input id="on-sx" type="date" min="2000-01-01"></div>
+        <div class="q"><label for="on-pt"><span data-i18n="onPt"></span> <span class="auto" id="onPtPrefix"></span></label><select id="on-pt"><option value="">–</option><option>T0</option><option>Ta</option><option>Tis</option><option>T1</option><option>T2</option><option>T3</option><option>T4a</option><option>T4b</option></select></div>
+        <div class="q"><label for="on-pn" data-i18n="onPn"></label><select id="on-pn"><option value="">–</option><option value="0">N0</option><option value="1">N1</option><option value="2">N2</option><option value="3">N3</option></select></div>
+        <div class="q"><label for="on-lnr" data-i18n="onLnr"></label><input id="on-lnr" type="number" step="1" min="0"></div>
+        <div class="q"><label for="on-lnp" data-i18n="onLnp"></label><input id="on-lnp" type="number" step="1" min="0"></div>
+        <div class="q"><label for="on-margin" data-i18n="onMargin"></label><select id="on-margin"><option value="">–</option><option value="0" data-i18n="marginNeg"></option><option value="1" data-i18n="marginPos"></option></select></div>
+        <div class="q"><label for="on-adj" data-i18n="onAdj"></label><select id="on-adj"><option value="">–</option><option value="none" data-i18n="adjNone"></option><option value="nivo" data-i18n="adjNivo"></option><option value="chemo" data-i18n="adjChemo"></option><option value="rt" data-i18n="adjRt"></option><option value="trial" data-i18n="adjTrial"></option><option value="other" data-i18n="adjOther"></option></select></div>
+        <div class="q"><label for="on-ctdna2" data-i18n="onCtdnaPost"></label><select id="on-ctdna2"><option value="">–</option><option value="nd" data-i18n="ctdnaNd"></option><option value="neg" data-i18n="ctdnaNeg"></option><option value="pos" data-i18n="ctdnaPos"></option></select></div>
+      </div>
+      <p class="note" id="onPostNote"></p>
+      <div class="result"><span>COBRA</span><span class="big" id="onCobra">–</span><span class="pill na" id="onCobraPill">–</span><span class="note" id="onCobraTxt"></span></div>
+      <p class="note"><a href="https://www.mskcc.org/nomograms/bladder/post-op" target="_blank" rel="noopener" data-i18n="openBochner"></a> · <span data-i18n="bochnerHint"></span></p>
+      <p class="note" id="onBochnerVals"></p>
+      <div class="row">
+        <div class="q"><label for="on-b-rfs" data-i18n="onBrfs"></label><input id="on-b-rfs" type="number" step="1" min="0" max="100"></div>
+      </div>
+      <p class="note" data-i18n="ctdnaInfo"></p>
+    </details>
+
+    <div class="ref">
+      <p>Williams SB et al. <i>Urology</i> 2017;110:76–83 (doi 10.1016/j.urology.2017.08.024). International Bladder Cancer Nomogram Consortium, Bochner BH et al. <i>J Clin Oncol</i> 2006;24:3967–72 (doi 10.1200/JCO.2005.05.3884; errata 2007;25:1457).</p>
+      <p>COBRA: Welty CJ et al. <i>Cancer</i> 2017;123:4574–82 (doi 10.1002/cncr.30918); <span data-i18n="cobraGroupsRef"></span> Muilwijk T et al. <i>BJU Int</i> 2020;126:704–14. CheckMate 274: Bajorin DF et al. <i>N Engl J Med</i> 2021;384:2102–14. ePrognosis: Lee SJ, Schonberg MA (UCSF).</p>
     </div>
   </section>
 

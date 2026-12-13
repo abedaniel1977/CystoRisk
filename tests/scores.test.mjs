@@ -144,3 +144,49 @@ test("Idade a partir da data de nascimento", () => {
   assert.equal(S.ageFromBirthDate("", ref), null);
   assert.equal(S.daysSince("2026-11-20", ref), 6);
 });
+
+// ---------- Módulo oncológico (beta) ----------
+test("COBRA: pontos por componente (Welty 2017)", () => {
+  assert.deepEqual([79, 80, null].map(S.cobraAgePoints), [0, 1, null]);
+  assert.deepEqual(["T0", "Ta", "Tis", "T1", "T2", "T3", "T4a", "T4b", "x"].map(S.cobraTPoints), [0, 0, 0, 0, 1, 3, 3, 3, null]);
+  assert.deepEqual([0, 0.1, 1 / 3, 0.34, 0.4, 0.49, 0.5, 1].map(S.cobraLndPoints), [0, 1, 1, 2, 2, 2, 3, 3]);
+  assert.equal(S.lymphNodeDensity(2, 0), null);
+  assert.equal(S.lymphNodeDensity(5, 4), null);
+  assert.equal(S.lymphNodeDensity(3, 12), 0.25);
+});
+test("COBRA: total 0–7 e grupos simplificados (Muilwijk 2020)", () => {
+  assert.equal(S.cobra({ age: 82, pT: "T3", lnPos: 6, lnRemoved: 10 }).score, 7);
+  const r = S.cobra({ age: 70, pT: "T2", lnPos: 0, lnRemoved: 15 });
+  assert.equal(r.score, 1); assert.equal(r.group, "low");
+  assert.equal(S.cobra({ age: 70, pT: "T3", lnPos: 1, lnRemoved: 20 }).group, "intermediate"); // 0+3+1 = 4
+  assert.equal(S.cobra({ age: 81, pT: "T4a", lnPos: 1, lnRemoved: 20 }).group, "high"); // 1+3+1 = 5
+  assert.deepEqual([0, 1, 2, 4, 5, 7].map(S.cobraGroup), ["low", "low", "intermediate", "intermediate", "high", "high"]);
+});
+test("COBRA: dados ausentes dão faixa, nunca presumem normal", () => {
+  const r = S.cobra({ age: 70, pT: "T2", lnPos: null, lnRemoved: 12 });
+  assert.equal(r.score, null); assert.equal(r.min, 1); assert.equal(r.max, 4); assert.deepEqual(r.missing, ["lnd"]);
+  assert.equal(r.group, null); // 1–4: baixo ou intermediário
+  const r2 = S.cobra({ age: null, pT: "T3", lnPos: 0, lnRemoved: null });
+  assert.equal(r2.min, 3); assert.equal(r2.max, 4); assert.equal(r2.group, "intermediate");
+  assert.equal(S.cobra({}).max, 7);
+  assert.equal(S.cobra({ age: 70, pT: "T2", lnPos: 0, lnRemoved: 0 }).applicable, false);
+});
+test("Resposta patológica após neoadjuvância", () => {
+  assert.equal(S.pathResponse({ treated: true, pT: "T0", pN: 0 }), "complete");
+  assert.equal(S.pathResponse({ treated: true, pT: "Tis", pN: 0 }), "downstaged");
+  assert.equal(S.pathResponse({ treated: true, pT: "T0", pN: 1 }), "none");
+  assert.equal(S.pathResponse({ treated: true, pT: "T2", pN: 0 }), "none");
+  assert.equal(S.pathResponse({ treated: false, pT: "T0", pN: 0 }), null);
+  assert.equal(S.pathResponse({ treated: true, pT: "T0", pN: null }), null);
+});
+test("Critério patológico de alto risco (CheckMate 274)", () => {
+  assert.equal(S.highRiskPathology({ treated: true, pT: "T2", pN: 0 }), true);
+  assert.equal(S.highRiskPathology({ treated: false, pT: "T2", pN: 0 }), false);
+  assert.equal(S.highRiskPathology({ treated: false, pT: "T3", pN: null }), true);
+  assert.equal(S.highRiskPathology({ treated: false, pT: "T1", pN: 1 }), true);
+  assert.equal(S.highRiskPathology({ treated: false, pT: "T1", pN: null }), null);
+  assert.equal(S.highRiskPathology({ treated: null, pT: "T3", pN: 0 }), null);
+});
+test("Percentual registrado", () => {
+  assert.deepEqual([-1, 0, 55.5, 100, 101, null].map(S.pct), [null, 0, 55.5, 100, null, null]);
+});
